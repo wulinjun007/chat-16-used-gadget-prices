@@ -325,6 +325,8 @@ media/branches.svg：正常（列、成色、状态、规格都合规 → 按挂
 | t3 JS vs duckdb 分位数 | 24/24 一致 | trials/t3_py.json |
 | t3 frictionless 校验 | 模板、示例通过；错误样本报 10 个错误 | trials/t3_py.json |
 | t5 页面与工具（本地，Chromium） | 26/26 通过 | trials/t5_result.json |
+| t5 页面与工具（线上地址） | 26/26 通过 | trials/t5_live_result.json |
+| curl -I 线上文件 | 55/56 返回 200 | trials/head_check.txt |
 | 数据来源 | 型号库 100 个（不含价格）；价格 0 条真实数据；演示数据为虚构型号 | data/products.json · data/demo-observations.csv |
 
 ## 需要你本人确认
