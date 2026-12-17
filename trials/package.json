@@ -1,0 +1,7 @@
+{
+  "name": "chat-16-trials",
+  "private": true,
+  "description": "t5 页面与价签台检查的依赖（用本机已装 Chrome，不下载浏览器）",
+  "scripts": { "test": "node t5_page.mjs http://127.0.0.1:47117/ t5_result.json" },
+  "devDependencies": { "axe-core": "4.10.3", "playwright-core": "1.62.1" }
+}

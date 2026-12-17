@@ -1,31 +1,795 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>二手数码价签台</title><meta name="description" content="对话 16「二手数码商品价格追踪数据库」：100 个受控规格型号 + 一张观测表模板 + 一个在浏览器里算价格分布、成色价差、异常低价和数据可信度的工具。下架不算成交，没证据的成交也不算。"><link rel="stylesheet" href="styles.css"></head><body><a class="skip" href="#tool">跳到价签台</a><div class="wrap"><header class="cover"><div class="cv-l"><div class="cv-tag"><span class="lb2">CHAT 16 · 二手数码</span><b><small>№</small>16</b></div><h1>二手数码价签台</h1><p class="sub">对话 16「二手数码商品价格追踪数据库」：100 个受控规格型号 + 一张观测表模板 + 一个在浏览器里算价格分布、成色价差、异常低价和数据可信度的工具。下架不算成交，没证据的成交也不算。</p><nav class="toc" aria-label="目录"><a href="#s01">需求</a><a href="#s02">分层</a><a href="#s03">仓库</a><a href="#s04">原理</a><a href="#tool">价签台</a><a href="#s06">100×</a><a href="#s07">风险</a><a href="#s08">模型</a><a href="#s09">五轮</a><a href="#verify">验证</a></nav><div class="kpis"><div><b>100</b><span>受控规格型号</span></div><div><b>7</b><span>品类</span></div><div><b>18</b><span>候选仓库</span></div><div><b>19</b><span>观测表字段</span></div></div></div><figure class="cv-r"><img src="media/hero-ai.svg" alt="AI 生成图：灰色货架上摆着几件二手数码产品，每件旁边一张空白黄色价签" width="1200" height="675"><figcaption class="cap">AI 生成 · 示意图</figcaption></figure></header><main><section class="shelf" id="s01" aria-labelledby="h-s01"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>01</span><span class="bc"></span><span class="k">专家 4 问</span></div><h2 id="h-s01">先问清楚，再重写需求</h2></div><div class="shelf-body"><div class="qa"><div><b>二手回收商 问</b>你要追的是挂牌价还是成交价？同一台机器挂 3 次、改 2 次价，算 1 条还是 3 条？不先定这个，中位数就是错的。</div><div><b>数据工程 问</b>100 个型号的「规格」必须是固定组合，存储、版本、内存一个不能少。采集表里规格和型号库对不上的行，要直接拒收而不是猜。</div><div><b>统计 问</b>二手价格偏态严重，用中位数和四分位数，不要用均值；异常低价要按同成色比，不能拿 99 新和有瑕疵的一起比。</div><div><b>HMI 主线 问</b>这件事对你转汽车 HMI 有什么用？二手数码价格本身没关系，但「把不可靠的状态（下架、未证实成交）明确显示出来」是座舱数据展示里一样的问题。</div></div><h3>用 ①–⑤ 重写需求</h3><ol class="rw"><li><b>① 目标</b><span>建一套能长期追加的二手数码价格观测表，回答「某型号某成色现在大概多少钱、真实成交多少钱、哪些挂牌明显不对劲」。</span></li><li><b>② 范围</b><span>100 个有明确型号和受控规格的商品（手机 40、平板 10、笔记本 15、相机 10、游戏机 9、耳机穿戴 10、其它 6）。</span></li><li><b>③ 口径</b><span>一行 = 某天看到的某个挂牌；同一挂牌用同一个挂牌 ID，统计只取最新一次；状态只有在售 / 已下架 / 已成交；可核实成交 = 已成交 + 平台核实或平台已售标记。</span></li><li><b>④ 约束</b><span>不抓取、不登录、不绕过平台限制；不记录卖家昵称、电话、地址；价格不编造，演示数据全部用虚构型号。</span></li><li><b>⑤ 交付与验收</b><span>型号库 + 观测表模板（附 Table Schema）+ 价签台工具 + report.md；工具算出的分位数与 duckdb 一致，模板通过 frictionless 校验。</span></li></ol><h3>对话里的说法，本站怎么处理</h3><div class="tw" tabindex="0" role="region" aria-label="对话要点处理"><table class=""><thead><tr><th>对话原话（概括）</th><th>本站处理</th><th>标注</th></tr></thead><tbody><tr><td>对话称已生成 xlsx（5 个工作表、100 型号、约 300 条观测）</td><td>导出的对话里只有附件名，没有文件本身；本站没有使用这份表格，型号库重新整理</td><td>未获得</td></tr><tr><td>对话称观测数据「基于 2026 年 12 月公开市场整理的代表性样本」</td><td>对话自己也说是「演示结构和分析方法」用的，不是真实观测；本站不收录任何价格</td><td>来源：用户 Grok 对话，未独立核验</td></tr><tr><td>异常低价阈值：同成色中位数的 65%</td><td>本站沿用，标为建议值，工具里可改 60% / 65% / 70%</td><td>建议值</td></tr><tr><td>可信度分四级：平台核实成交 &gt; 质检平台挂牌 &gt; 个人挂牌 &gt; 下架或来源不明</td><td>本站沿用这个分级，写成可执行的规则（见工具和 lib/price.js）</td><td>来源：用户 Grok 对话，未独立核验</td></tr><tr><td>价格统一为 USD，中国地区做参考换算</td><td>本站不做汇率换算：一个型号里出现两种币种时，少数币种的行不进统计并标出，避免用错汇率</td><td>改动</td></tr><tr><td>平台：Swappa、eBay Sold、闲鱼、爱回收等</td><td>本站不抓取任何平台；这些平台的条款和 robots 需要你本人确认后人工记录</td><td>来源：用户 Grok 对话，未独立核验</td></tr></tbody></table></div></div></section><section class="shelf" id="s02" aria-labelledby="h-s02"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>02</span><span class="bc"></span><span class="k">年薪分层</span></div><h2 id="h-s02">不同层级怎么看这件事（推断）</h2></div><div class="shelf-body"><p class="lede">四档是按年薪层级推的思考方式差别，<b>全部是推断</b>，不是对任何人的调查。</p><div class="tw" tabindex="0" role="region" aria-label="年薪分层思维"><table class=""><thead><tr><th>年薪档（推断）</th><th>怎么看价格</th><th>评估闭环</th><th>对抗检查</th><th>目标函数</th></tr></thead><tbody><tr><td>30–80 万</td><td>看到便宜就记，按感觉判断贵不贵</td><td>每周看一次自己关注的几个型号</td><td>很少问「这个低价是不是坑」</td><td>找到比市价低的单子（推断）</td></tr><tr><td>100–300 万</td><td>按型号 × 成色分组看中位数和价差</td><td>每周追加观测，月度复盘成色倍数是否稳定</td><td>把下架和未证实成交单独拎出来；异常低价逐条人工核</td><td>同成色价格估计误差（推断）</td></tr><tr><td>500 万–千万</td><td>把价格表当定价引擎：回收报价、质检分级都依赖它</td><td>按品类建模（成色、电池、配件、版本），季度校准</td><td>用历史成交回测报价，看高估和低估各亏多少</td><td>回收毛利 × 周转天数（推断）</td></tr><tr><td>上亿</td><td>把价格当市场基础设施：标准、质检、担保</td><td>跨平台成交数据合作，年度更新分级标准</td><td>假设一个平台数据断供、或出现大规模假成交，系统还能不能给出可信区间</td><td>可信成交覆盖率 × 交易量（推断）</td></tr></tbody></table></div></div></section><section class="shelf" id="s03" aria-labelledby="h-s03"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>03</span><span class="bc"></span><span class="k">GitHub 仓库</span></div><h2 id="h-s03">18 个真实仓库，Top3 已试跑</h2></div><div class="shelf-body"><p class="lede">共 18 个仓库，2026-12-17 15:21 – 15:23 通过 GitHub 连接器逐个读了默认分支最新提交和许可证（上海时间）。打分：适配 40 / 协同 30 / 追踪恢复 20 / 维护许可 10。</p><div class="tw" tabindex="0" role="region" aria-label="仓库评分表"><table class=""><thead><tr><th>#</th><th>仓库</th><th>★</th><th>许可</th><th>最新提交</th><th>得分</th><th>状态</th><th>可借的机制</th></tr></thead><tbody><tr><td>1</td><td><a href="https://github.com/duckdb/duckdb" rel="noopener">duckdb/duckdb</a></td><td>44044</td><td>MIT</td><td><code>91843ab</code> 2026-12-17</td><td>32+26+16+10=<b>84</b></td><td><span class="st st-p">实测通过</span></td><td>quantile_cont 线性插值分位数、窗口函数取每个挂牌最新一条</td></tr><tr><td>2</td><td><a href="https://github.com/frictionlessdata/frictionless-py" rel="noopener">frictionlessdata/frictionless-py</a></td><td>864</td><td>MIT</td><td><code>a89290d</code> 2026-11-24</td><td>34+24+16+9=<b>83</b></td><td><span class="st st-p">实测通过</span></td><td>Table Schema：列类型、必填、枚举约束</td></tr><tr><td>3</td><td><a href="https://github.com/statsmodels/statsmodels" rel="noopener">statsmodels/statsmodels</a></td><td>11818</td><td>BSD-3-Clause</td><td><code>c0dec41</code> 2026-12-17</td><td>30+22+16+10=<b>78</b></td><td><span class="st st-p">实测通过</span></td><td>OLS 享乐回归：log(价格) ~ 成色 + 电池 + 配件</td></tr><tr><td>4</td><td><a href="https://github.com/openfoodfacts/open-prices" rel="noopener">openfoodfacts/open-prices</a></td><td>118</td><td>AGPL-3.0</td><td><code>63974f5</code> 2026-12-17</td><td>34+22+14+7=<b>77</b></td><td><span class="st st-s">源码或文档可见</span></td><td>每个价格挂一个证据（proof），证据有类型</td></tr><tr><td>5</td><td><a href="https://github.com/dbt-labs/dbt" rel="noopener">dbt-labs/dbt</a></td><td>14300</td><td>Apache-2.0</td><td><code>f82f790</code> 2026-12-17</td><td>28+22+16+10=<b>76</b></td><td><span class="st st-s">源码或文档可见</span></td><td>snapshot：按生效区间保存历史，不覆盖</td></tr><tr><td>6</td><td><a href="https://github.com/dgtlmoon/changedetection.io" rel="noopener">dgtlmoon/changedetection.io</a></td><td>36476</td><td>Apache-2.0</td><td><code>6d7089f</code> 2026-12-17</td><td>26+22+16+8=<b>72</b></td><td><span class="st st-s">源码或文档可见</span></td><td>监控网页变化并留历史</td></tr><tr><td>7</td><td><a href="https://github.com/unionai-oss/pandera" rel="noopener">unionai-oss/pandera</a></td><td>4567</td><td>MIT</td><td><code>2f25b27</code> 2026-12-17</td><td>26+22+12+10=<b>70</b></td><td><span class="st st-s">源码或文档可见</span></td><td>DataFrame 级别的校验规则</td></tr><tr><td>8</td><td><a href="https://github.com/fivetran/great_expectations" rel="noopener">fivetran/great_expectations</a></td><td>11992</td><td>Apache-2.0</td><td><code>8af0e83</code> 2026-12-16</td><td>24+22+12+10=<b>68</b></td><td><span class="st st-s">源码或文档可见</span></td><td>数据质量期望与报告</td></tr><tr><td>9</td><td><a href="https://github.com/yzhao062/pyod" rel="noopener">yzhao062/pyod</a></td><td>10129</td><td>BSD-2-Clause</td><td><code>583ae46</code> 2026-12-16</td><td>26+18+12+10=<b>66</b></td><td><span class="st st-s">源码或文档可见</span></td><td>多种异常检测算法</td></tr><tr><td>10</td><td><a href="https://github.com/simonw/datasette" rel="noopener">simonw/datasette</a></td><td>11823</td><td>Apache-2.0</td><td><code>1b5acfa</code> 2026-12-17</td><td>22+20+12+10=<b>64</b></td><td><span class="st st-s">源码或文档可见</span></td><td>把 SQLite 发布成可浏览、可查询的网页</td></tr><tr><td>11</td><td><a href="https://github.com/simonw/sqlite-utils" rel="noopener">simonw/sqlite-utils</a></td><td>2292</td><td>Apache-2.0</td><td><code>ede1f8f</code> 2026-12-15</td><td>20+20+12+10=<b>62</b></td><td><span class="st st-s">源码或文档可见</span></td><td>CSV 一键导入 SQLite</td></tr><tr><td>12</td><td><a href="https://github.com/pola-rs/polars" rel="noopener">pola-rs/polars</a></td><td>40796</td><td>MIT</td><td><code>b0a2403</code> 2026-12-17</td><td>18+20+10+10=<b>58</b></td><td><span class="st st-s">源码或文档可见</span></td><td>快速分组聚合</td></tr><tr><td>13</td><td><a href="https://github.com/scikit-learn/scikit-learn" rel="noopener">scikit-learn/scikit-learn</a></td><td>68548</td><td>BSD-3-Clause</td><td><code>532ffb2</code> 2026-12-17</td><td>20+18+10+10=<b>58</b></td><td><span class="st st-s">源码或文档可见</span></td><td>QuantileRegressor、IsolationForest</td></tr><tr><td>14</td><td><a href="https://github.com/pydantic/pydantic" rel="noopener">pydantic/pydantic</a></td><td>29957</td><td>MIT</td><td><code>42b926d</code> 2026-12-15</td><td>16+18+10+10=<b>54</b></td><td><span class="st st-s">源码或文档可见</span></td><td>单条记录的字段校验</td></tr><tr><td>15</td><td><a href="https://github.com/scipy/scipy" rel="noopener">scipy/scipy</a></td><td>15311</td><td>BSD-3-Clause</td><td><code>af57b4e</code> 2026-12-17</td><td>18+16+10+10=<b>54</b></td><td><span class="st st-s">源码或文档可见</span></td><td>分位数与稳健统计</td></tr><tr><td>16</td><td><a href="https://github.com/shap/shap" rel="noopener">shap/shap</a></td><td>25930</td><td>MIT</td><td><code>f2ce12a</code> 2026-12-14</td><td>18+14+8+10=<b>50</b></td><td><span class="st st-s">源码或文档可见</span></td><td>解释哪个因素拉高拉低了价格</td></tr><tr><td>17</td><td><a href="https://github.com/interpretml/interpret" rel="noopener">interpretml/interpret</a></td><td>7010</td><td>MIT</td><td><code>973ce93</code> 2026-12-08</td><td>16+14+8+10=<b>48</b></td><td><span class="st st-s">源码或文档可见</span></td><td>可解释模型（EBM）</td></tr><tr><td>18</td><td><a href="https://github.com/meta/prophet" rel="noopener">meta/prophet</a></td><td>20555</td><td>MIT</td><td><code>bc14ac2</code> 2026-12-05</td><td>14+14+8+9=<b>45</b></td><td><span class="st st-s">源码或文档可见</span></td><td>时间序列趋势</td></tr></tbody></table></div><p class="small">未纳入：各二手平台的非官方爬虫项目（违反或可能违反平台条款，未纳入）；camelcamelcamel 等价格追踪服务（闭源服务，不是 GitHub 仓库）</p><h3>Top 3 试跑</h3><div class="top3"><div><h4>duckdb 2.0.1 <span class="st st-p">实测通过</span></h4><p>把构造示例读进 duckdb，用 SQL 重做同样的口径：每个挂牌取最新一条、去掉规格不符和少数币种、只算在售。3 个型号的 n / P25 / 中位数 / P75、各成色中位数、可核实成交中位数，和价签台 JS 结果 24/24 项完全一致（quantile_cont 与 JS 用同一种线性插值）。</p><pre tabindex="0" role="region" aria-label="duckdb 2.0.1 的复现命令">cd trials
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>二手数码价签台</title>
+<meta name="description" content="对话 16「二手数码商品价格追踪数据库」：100 个受控规格型号 + 一张观测表模板 + 一个在浏览器里算价格分布、成色价差、异常低价和数据可信度的工具。下架不算成交，没证据的成交也不算。">
+<meta name="theme-color" content="#fbfbfd">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d1d1f'/%3E%3Cpath d='M46 35.4l-14.2 14.2a4 4 0 0 1-5.6 0L14 37.4V16h21.4l10.6 10.6a6 6 0 0 1 0 8.8z' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='26' r='3' fill='%23ff3b30'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#tool">跳到价签台</a>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l10 17.5H2z"/><path d="M12 10v4.5M12 17.8v.2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11.5V16.5M12 7.8v.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 19h14"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="d-phone" viewBox="0 0 64 64"><rect x="20" y="7" width="24" height="50" rx="7"/><path d="M28 12h8M27 51h10"/></symbol>
+  <symbol id="d-tablet" viewBox="0 0 64 64"><rect x="7" y="13" width="50" height="38" rx="6"/><circle cx="50" cy="32" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="d-laptop" viewBox="0 0 64 64"><rect x="13" y="13" width="38" height="25" rx="3.5"/><path d="M8 46h48M27 42.5h10"/></symbol>
+  <symbol id="d-camera" viewBox="0 0 64 64"><rect x="7" y="21" width="50" height="30" rx="6"/><path d="M23 21v-4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4"/><circle cx="32" cy="36" r="9"/><circle cx="32" cy="36" r="3.5"/><path d="M45 27h6"/></symbol>
+  <symbol id="d-console" viewBox="0 0 64 64"><rect x="5" y="17" width="54" height="30" rx="9"/><rect x="23" y="23" width="18" height="18" rx="2.5"/><circle cx="15" cy="26" r="3.5"/><path d="M46 34h8M50 30v8"/></symbol>
+  <symbol id="d-earbuds" viewBox="0 0 64 64"><circle cx="22" cy="18" r="8"/><path d="M19 25.5V42a4.5 4.5 0 0 0 9 0"/><circle cx="42" cy="18" r="8"/><path d="M45 25.5V42a4.5 4.5 0 0 1-9 0"/></symbol>
+  <symbol id="d-other" viewBox="0 0 64 64"><rect x="25" y="25" width="14" height="14" rx="4"/><path d="M25 25L15 15M39 25l10-10M25 39L15 49M39 39l10 10"/><ellipse cx="13" cy="13" rx="9" ry="3"/><ellipse cx="51" cy="13" rx="9" ry="3"/><ellipse cx="13" cy="51" rx="9" ry="3"/><ellipse cx="51" cy="51" rx="9" ry="3"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg></span><span>二手数码价签台</span></a>
+    <nav aria-label="页面导航">
+      <a href="#life">口径</a>
+      <a href="#s04">原理</a>
+      <a href="#s01">需求</a>
+      <a href="#tool">价签台</a>
+      <a href="#s03">仓库</a>
+      <a href="#global">全球参考</a>
+      <a href="#related">相关项目</a>
+      <a href="#s07">风险</a>
+      <a href="#design">设计参考</a>
+    </nav>
+    <a class="btn btn-primary btn-sm btn-cta" href="#tool">打开价签台</a>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+</header>
+
+<main id="main">
+
+<!-- 首屏：一句话 + 一张由构造示例算出来的价签墙 -->
+<section class="hero" id="top" aria-labelledby="h-top">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow reveal"><span class="num">16</span><span>对话 16 · 二手数码 · 数据方法</span></p>
+        <h1 id="h-top" class="reveal" style="--i:1"><span class="l">下架不算成交。</span><span class="l alt">没证据的成交也不算。</span></h1>
+        <p class="lede reveal" style="--i:2">二手数码价签台：100 个受控规格型号、一张观测表模板，和一个在浏览器里算价格分布、成色价差、异常低价和可信度的工具。全部在本机计算。</p>
+        <p class="cta reveal" style="--i:3"><a class="btn btn-primary" href="#tool">打开价签台</a><a class="btn btn-soft" href="#tool" id="b-demo-hero"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>载入构造示例</a></p>
+    <dl class="kpis reveal" style="--i:4">
+          <div><dt class="sr">受控规格型号</dt><dd><b>100</b><span>受控规格型号</span></dd></div>
+          <div><dt class="sr">品类</dt><dd><b>7</b><span>品类</span></dd></div>
+          <div><dt class="sr">候选仓库</dt><dd><b>18</b><span>候选仓库，3 个实测通过</span></dd></div>
+          <div><dt class="sr">观测表字段</dt><dd><b>19</b><span>观测表字段，6 个必填</span></dd></div>
+        </dl>
+      </div>
+      <div class="hero-side reveal" style="--i:2" aria-label="构造示例的价签墙">
+        <article class="tile tag dk c12" aria-label="演示机 A 的价签：在售挂牌中位数 2380 元">
+          <div class="thead"><span class="tid">D01</span><span class="tname">演示机 A（虚构）· 128GB</span><span class="bc" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+          <div class="price">
+            <div><p class="lbl">在售挂牌中位数</p><p class="num"><b>¥</b>2,380</p></div>
+            <p class="n">n = 15<br>P25 ¥2,000<br>P75 ¥2,525</p>
+          </div>
+          <div class="strip" role="img" aria-label="15 个在售挂牌按成色的价格分布：99 新 3 个在 2,650 到 2,780；95 新 6 个在 1,300 到 2,550，其中 1,300 明显偏低；90 新 3 个在 2,100 到 2,200；85 新 2 个在 1,850 到 1,900；有瑕疵 1 个 1,500。四分位带从 2,000 到 2,525，中位数 2,380">
+            <div class="lane"><span class="lg">99新</span><div class="tr"><i style="left:85.3%;--i:2"></i><i style="left:88.2%;--i:3"></i><i style="left:92.9%;--i:4"></i></div></div>
+            <div class="lane"><span class="lg">95新</span><div class="tr"><i class="flag" style="left:5.9%;--i:0"></i><i style="left:69.4%;--i:5;--dy:-4px"></i><i style="left:71.8%;--i:6;--dy:4px"></i><i style="left:73.5%;--i:7;--dy:-4px"></i><i style="left:76.5%;--i:8;--dy:3px"></i><i style="left:79.4%;--i:9;--dy:-3px"></i></div></div>
+            <div class="lane"><span class="lg">90新</span><div class="tr"><i style="left:52.9%;--i:10"></i><i style="left:55.9%;--i:11"></i><i style="left:58.8%;--i:12"></i></div></div>
+            <div class="lane"><span class="lg">85新</span><div class="tr"><i style="left:38.2%;--i:13"></i><i style="left:41.2%;--i:14"></i></div></div>
+            <div class="lane"><span class="lg">有瑕疵</span><div class="tr"><i style="left:17.6%;--i:15"></i></div></div>
+            <div class="lane sum"><span class="lg">分布</span><div class="tr"><span class="wh" style="left:5.9%;width:87.1%"></span><span class="box" style="left:47.1%;width:30.9%"></span><span class="md" style="left:69.4%"></span></div></div>
+            <div class="ax"><span style="left:5.9%" data-k="最低">¥1,300</span><span style="left:47.1%;transform:translateX(-100%)" data-k="P25">¥2,000</span><span style="left:77.9%" data-k="P75">¥2,525</span></div>
+            <p class="legend">最低 ¥1,300 · P25 ¥2,000 · 中位数 ¥2,380 · P75 ¥2,525</p>
+          </div>
+        </article>
+
+        <article class="tile c6 ok bar"><p class="k"><span class="dot dot--ok"></span>可核实成交</p><p class="v">2<small>笔</small></p><p class="cap">中位数 <b>¥2,175</b> · 只认平台核实或已售标记</p></article>
+        <article class="tile c6" aria-label="数据可信度：高 2，中高 2，中 13，低 2，平均 2.21">
+          <p class="k">数据可信度</p>
+          <div class="cbar" role="img" aria-label="高 2，中高 2，中 13，低 2"><i class="s4" style="width:10.5%;--i:0"></i><i class="s3" style="width:10.5%;--i:1"></i><i class="s2" style="width:68.4%;--i:2"></i><i class="s1" style="width:10.5%;--i:3"></i></div>
+          <p class="cleg"><span><i class="dot dot--ok"></i>高 <b>2</b></span><span><i class="dot dot--info"></i>中高 <b>2</b></span><span><i class="dot"></i>中 <b>13</b></span><span><i class="dot dot--warn"></i>低 <b>2</b></span></p>
+          <p class="cap">平均 <b>2.21 / 4</b>，按每个挂牌最新一条</p>
+        </article>
+        <article class="tile c6 bad bar"><p class="k"><span class="dot dot--bad"></span>异常低价</p><p class="v">53<small>%</small></p><p class="cap">一条 ¥1,300 的 95 新，只有同成色中位数的 53%</p></article>
+        <article class="tile c6 info bar"><p class="k">成色倍数 · 95新 = 1</p><p class="v">×1.11</p><p class="cap">99 新相对 95 新；往下 ×0.88、×0.77、×0.62</p></article>
+      </div>
+    </div>
+
+    <div class="bento reveal" style="--i:4">
+      <article class="tile c3 idle bar"><p class="k">已下架</p><p class="v">1<small>个</small></p><p class="cap">不算成交。可能卖了，也可能卖家撤了。</p></article>
+      <article class="tile c3 warn bar"><p class="k">成交未证实</p><p class="v">1<small>个</small></p><p class="cap">状态是「已成交」，证据只是一张截图。</p></article>
+      <article class="tile c3 tint"><p class="k">规格不符</p><p class="v">1<small>行</small></p><p class="cap">256GB 混进了 128GB 的型号，未进统计。</p></article>
+      <article class="tile c3"><p class="k">改价轨迹 · L01</p><p class="v">−7.75<small>%</small></p><p class="cap">挂了 14 天、改了 2 次价：¥2,580 → ¥2,380。</p></article>
+    </div>
+    <p class="fine reveal" style="--i:5">上面每个数字都来自 3 个虚构型号的构造示例（价格是编的），在价签台里点「载入构造示例」可以自己算一遍。本站不含任何真实价格。</p>
+
+  </div>
+</section>
+
+<!-- 01 口径 -->
+<section class="band dk" id="life" aria-labelledby="h-life">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">01</span><span>口径</span></p>
+      <h2 id="h-life">一条观测，<br>四种结局。</h2>
+      <p class="lede">一行 = 某天看到的某个挂牌。同一个挂牌改价就追加一行，统计只取最新一次。结局决定它进不进统计、进哪个统计。</p>
+    </header>
+
+    <ol class="steps reveal" aria-label="一条观测的处理流程">
+      <li class="step"><b>1</b><div><strong>记一行</strong>挂牌 ID、产品 ID、成色、观测日期、价格、状态</div></li>
+      <li class="step"><b>2</b><div><strong>过校验</strong>列、成色、状态、规格、币种；不合规的退回</div></li>
+      <li class="step"><b>3</b><div><strong>取最新</strong>每个挂牌只留最新一次观测</div></li>
+      <li class="step"><b>4</b><div><strong>分结局</strong>在售 / 已下架 / 已成交（有无平台证据）</div></li>
+    </ol>
+
+    <div class="bento reveal" style="margin-top:12px">
+      <article class="tile c3 info bar"><p class="k"><span class="dot dot--info"></span>在售</p><p class="big">进挂牌价分布</p><p class="txt small">算中位数、P25–P75、成色倍数。挂牌价容易拿，但整体偏高。</p></article>
+      <article class="tile c3 idle bar"><p class="k"><span class="dot"></span>已下架</p><p class="big">不算成交</p><p class="txt small">可能卖了，也可能卖家放弃、平台删除、换个链接重挂。结局未知。</p></article>
+      <article class="tile c3 warn bar"><p class="k"><span class="dot dot--warn"></span>已成交 · 无平台证据</p><p class="big">不算可核实成交</p><p class="txt small">截图、聊天记录、口头确认都可以伪造。单独列出，不混进成交价。</p></article>
+      <article class="tile c3 ok bar"><p class="k"><span class="dot dot--ok"></span>已成交 · 平台核实</p><p class="big">进成交价分布</p><p class="txt small">成交证据是「平台核实」或「平台已售标记」，用成交价，不用挂牌价。</p></article>
+    </div>
+
+    <div class="bento" style="margin-top:12px">
+      <article class="tile dk c7 reveal" aria-labelledby="sw-h">
+        <p class="k" id="sw-h">口径开关 · 演示机 A 的「成交中位数」</p>
+        <div class="two">
+          <div>
+            <label class="sw"><input type="checkbox" id="sw-delist"><span class="tr"></span><span class="tx">把「已下架」也算成交<small>L16 · 最后挂牌 ¥2,400 · 挂了 16 天</small></span></label>
+            <label class="sw"><input type="checkbox" id="sw-shot"><span class="tr"></span><span class="tx">把「截图成交」也算<small>L19 · ¥2,380 · 证据只是一张截图</small></span></label>
+          </div>
+          <div>
+            <p class="v cur"><span id="sw-val">2,175</span></p>
+            <p><span class="delta zero" id="sw-delta">基准 · n = 2</span></p>
+            <p class="cap" id="sw-cap">只有 2 笔平台核实的成交：¥2,300、¥2,050。</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="tile dk c5 reveal" aria-labelledby="h-paths">
+        <p class="k" id="h-paths">一条观测的三条路</p>
+        <dl style="display:grid;gap:12px;font-size:14px;line-height:1.5">
+          <div><dt><span class="pill pill--ok">正常</span></dt><dd style="margin-top:6px;color:var(--d-ink2)">列、成色、状态、规格都合规 → 按挂牌取最新一条，进分布统计 → 更新中位数、成色倍数、可信度</dd></div>
+          <div><dt><span class="pill pill--warn">超时</span></dt><dd style="margin-top:6px;color:var(--d-ink2)">挂牌 30 天没有新观测（建议值）→ 标「待复查」，仍按最后状态计 → 复查到下架就记已下架，不记成交</dd></div>
+          <div><dt><span class="pill pill--bad">人工退回</span></dt><dd style="margin-top:6px;color:var(--d-ink2)">规格不符、币种不一致或成交无证据 → 退回：不进统计，导出时带标记 → 补齐证据或改正规格后重新计算</dd></div>
+        </dl>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 02 第一性原理 -->
+<section class="band" id="s04" aria-labelledby="h-s04">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">02</span><span>第一性原理 · 7 问</span></p>
+      <h2 id="h-s04">价格<br>到底是什么。</h2>
+      <p class="lede">七个问题，把「二手数码价格」拆到不能再拆。答案落成价签台里的规则。</p>
+    </header>
+
+    <div class="bento">
+      <article class="tile c4 reveal"><p class="k"><span class="num">01</span></p><h3>价格是什么？</h3><p class="txt">是某个时间、某个地点、某个状态的一个报价或成交。离开这三样的价格没有意义，所以每行必须有观测日期、地区和状态。</p></article>
+      <article class="tile c4 reveal" style="--i:1"><p class="k"><span class="num">02</span></p><h3>挂牌价和成交价哪个真？</h3><p class="txt">成交价更真，但很难拿到；挂牌价容易拿但偏高。两者分开统计，不混算。</p></article>
+      <article class="tile c4 reveal" style="--i:2"><p class="k"><span class="num">03</span></p><h3>下架说明什么？</h3><p class="txt">可能卖了，也可能卖家放弃、平台删除、换了个链接重挂。所以下架不能算成交。</p></article>
+      <article class="tile c4 reveal"><p class="k"><span class="num">04</span></p><h3>为什么要控规格？</h3><p class="txt">128GB 和 256GB 的价差可能比成色价差还大。不控规格，成色分析就没意义。</p></article>
+      <article class="tile c4 reveal" style="--i:1"><p class="k"><span class="num">05</span></p><h3>什么是异常低价？</h3><p class="txt">在同型号同成色里明显偏低的报价。它可能是捡漏、隐瞒缺陷或引流假单，工具只提示、不下结论。</p></article>
+      <article class="tile c4 reveal" style="--i:2"><p class="k"><span class="num">06</span></p><h3>可信度从哪来？</h3><p class="txt">来自证据，不来自平台名气：平台核实的成交 &gt; 有质检的挂牌 &gt; 个人挂牌 &gt; 下架或来源不明。</p></article>
+
+      <article class="tile c12 reveal" aria-labelledby="h-min">
+        <p class="k"><span class="num">07</span><span id="h-min">最小可用的数据是什么？有这 6 列就能算，其它列帮助解释价差。</span></p>
+        <div class="cols19" role="img" aria-label="观测表 19 列，其中 6 列必填：挂牌 ID、产品 ID、成色、观测日期、价格、状态。示例是构造数据第 20 行">
+          <span><small>观测ID</small>O020</span><span class="req"><small>挂牌ID</small>L17</span><span class="req"><small>产品ID</small>D01</span><span><small>规格</small>128GB</span><span class="req"><small>成色</small>95新</span><span><small>配件</small>全套</span><span><small>缺陷</small>—</span><span><small>电池</small>90%</span><span><small>质保</small>无</span><span><small>地区</small>上海</span><span><small>平台</small>演示平台乙</span><span><small>来源类型</small>平台核实成交</span><span><small>挂牌日期</small>11-24</span><span class="req"><small>观测日期</small>2026-12-01</span><span class="req"><small>价格</small>¥2,350</span><span><small>币种</small>CNY</span><span class="req"><small>状态</small>已成交</span><span><small>成交价</small>¥2,300</span><span><small>成交证据</small>平台核实</span>
+        </div>
+        <p class="cap" style="margin-top:14px">深色 = 必填的 6 列。这一行是构造数据里的 L17：挂牌价 ¥2,350，平台核实成交价 ¥2,300。因为证据是「平台核实」，它进成交价分布。</p>
+      </article>
+
+      <article class="tile tint c12 reveal" aria-labelledby="h-act">
+        <p class="k" id="h-act">结论行动 · 从这 5 件事开始</p>
+        <ol class="acts">
+          <li><b>1</b><span>先只追 5 个你关心的型号，每周记一次，至少 4 周，再看分布是否稳定。</span></li>
+          <li><b>2</b><span>每个挂牌给固定 ID（平台链接里的编号即可），改价就追加一行而不是覆盖。</span></li>
+          <li><b>3</b><span>只有看到平台的已售标记或核实信息才把状态写成已成交，并填成交证据。</span></li>
+          <li><b>4</b><span>异常低价逐条看原页：缺陷描述、配件、是否要求私下交易。</span></li>
+          <li><b>5</b><span>型号库的规格先对照官方参数核一遍，再开始采集。</span></li>
+        </ol>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 03 需求 -->
+<section class="band alt" id="s01" aria-labelledby="h-s01">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">03</span><span>需求 · 先问再写</span></p>
+      <h2 id="h-s01">先问清楚，<br>再重写需求。</h2>
+      <p class="lede">四位专家先各问一句。答不上来，后面的表就是错的。</p>
+    </header>
+
+    <div class="bento">
+      <article class="tile c3 reveal"><p class="k"><span class="av">回</span>二手回收商 问</p><p class="txt">你要追的是挂牌价还是成交价？同一台机器挂 3 次、改 2 次价，算 1 条还是 3 条？不先定这个，中位数就是错的。</p></article>
+      <article class="tile c3 reveal" style="--i:1"><p class="k"><span class="av">数</span>数据工程 问</p><p class="txt">100 个型号的「规格」必须是固定组合，存储、版本、内存一个不能少。采集表里规格和型号库对不上的行，要直接拒收而不是猜。</p></article>
+      <article class="tile c3 reveal" style="--i:2"><p class="k"><span class="av">统</span>统计 问</p><p class="txt">二手价格偏态严重，用中位数和四分位数，不要用均值；异常低价要按同成色比，不能拿 99 新和有瑕疵的一起比。</p></article>
+      <article class="tile c3 reveal" style="--i:3"><p class="k"><span class="av">H</span>HMI 主线 问</p><p class="txt">这件事对你转汽车 HMI 有什么用？二手数码价格本身没关系，但「把不可靠的状态明确显示出来」是座舱数据展示里一样的问题。</p></article>
+    </div>
+
+    <h3 class="sub reveal">用 ①–⑤ 重写需求</h3>
+    <div class="bento">
+      <article class="tile c4 reveal"><p class="k"><span class="av">①</span>目标</p><p class="txt">建一套能长期追加的二手数码价格观测表，回答「某型号某成色现在大概多少钱、真实成交多少钱、哪些挂牌明显不对劲」。</p></article>
+      <article class="tile c4 reveal" style="--i:1"><p class="k"><span class="av">③</span>口径</p><p class="txt">一行 = 某天看到的某个挂牌；同一挂牌用同一个挂牌 ID，统计只取最新一次；状态只有在售 / 已下架 / 已成交；可核实成交 = 已成交 + 平台核实或平台已售标记。</p></article>
+      <article class="tile c4 reveal" style="--i:2"><p class="k"><span class="av">④</span>约束</p><p class="txt">不抓取、不登录、不绕过平台限制；不记录卖家昵称、电话、地址；价格不编造，演示数据全部用虚构型号。</p></article>
+
+      <article class="tile c12 reveal" aria-labelledby="h-scope">
+        <p class="k"><span class="av">②</span><span id="h-scope">范围 · 100 个有明确型号和受控规格的商品</span></p>
+        <div class="hbars" role="img" aria-label="手机 40，笔记本 15，平板 10，相机 10，耳机穿戴 10，游戏机 9，其它 6">
+          <div class="hbar"><svg class="dv" aria-hidden="true"><use href="#d-phone"/></svg><span>手机</span><i style="width:100%;--i:0"></i><b>40</b></div>
+          <div class="hbar"><svg class="dv" aria-hidden="true"><use href="#d-laptop"/></svg><span>笔记本</span><i style="width:37.5%;--i:1"></i><b>15</b></div>
+          <div class="hbar"><svg class="dv" aria-hidden="true"><use href="#d-tablet"/></svg><span>平板</span><i style="width:25%;--i:2"></i><b>10</b></div>
+          <div class="hbar"><svg class="dv" aria-hidden="true"><use href="#d-camera"/></svg><span>相机</span><i style="width:25%;--i:3"></i><b>10</b></div>
+          <div class="hbar"><svg class="dv" aria-hidden="true"><use href="#d-earbuds"/></svg><span>耳机穿戴</span><i style="width:25%;--i:4"></i><b>10</b></div>
+          <div class="hbar"><svg class="dv" aria-hidden="true"><use href="#d-console"/></svg><span>游戏机</span><i style="width:22.5%;--i:5"></i><b>9</b></div>
+          <div class="hbar"><svg class="dv" aria-hidden="true"><use href="#d-other"/></svg><span>其它</span><i style="width:15%;--i:6"></i><b>6</b></div>
+        </div>
+        <p class="cap">品牌覆盖：Apple、Samsung、Google、Xiaomi、Huawei、OPPO、vivo、OnePlus、Honor、Nothing、Sony、Lenovo、Dell、ASUS、Microsoft、Canon、Nikon、Fujifilm、Ricoh、Nintendo、Valve、Bose、Garmin、Amazon、DJI、GoPro、Insta360。完整列表在价签台的「型号库」里。</p>
+      </article>
+
+      <article class="tile c12 reveal" aria-labelledby="h-del">
+        <p class="k"><span class="av">⑤</span><span id="h-del">交付与验收</span></p>
+        <div class="two">
+          <ul class="ticks">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-db"/></svg><span><b>型号库</b> · 100 个型号 + 受控规格，不含价格</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span><b>观测表模板</b> · 附 Table Schema，空模板通过 frictionless 校验</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg><span><b>价签台工具</b> · 算出的分位数与 duckdb 逐项一致</span></li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span><b>report.md</b> · 报告全文</span></li>
+          </ul>
+        </div>
+      </article>
+    </div>
+
+    <details class="more reveal">
+      <summary>对话里的说法，本站怎么处理 <span class="cnt">6 条</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <div class="tw" tabindex="0" role="region" aria-label="对话要点处理">
+        <table>
+          <thead><tr><th>对话原话（概括）</th><th>本站处理</th><th>标注</th></tr></thead>
+          <tbody>
+            <tr><td>对话称已生成 xlsx（5 个工作表、100 型号、约 300 条观测）</td><td>导出的对话里只有附件名，没有文件本身；本站没有使用这份表格，型号库重新整理</td><td><span class="pill pill--idle">未获得</span></td></tr>
+            <tr><td>对话称观测数据「基于 2026 年 12 月公开市场整理的代表性样本」</td><td>对话自己也说是「演示结构和分析方法」用的，不是真实观测；本站不收录任何价格</td><td><span class="pill pill--warn">来源：用户 Grok 对话，未独立核验</span></td></tr>
+            <tr><td>异常低价阈值：同成色中位数的 65%</td><td>本站沿用，标为建议值，工具里可改 60% / 65% / 70%</td><td><span class="pill pill--info">建议值</span></td></tr>
+            <tr><td>可信度分四级：平台核实成交 &gt; 质检平台挂牌 &gt; 个人挂牌 &gt; 下架或来源不明</td><td>本站沿用这个分级，写成可执行的规则（见工具和 lib/price.js）</td><td><span class="pill pill--warn">来源：用户 Grok 对话，未独立核验</span></td></tr>
+            <tr><td>价格统一为 USD，中国地区做参考换算</td><td>本站不做汇率换算：一个型号里出现两种币种时，少数币种的行不进统计并标出，避免用错汇率</td><td><span class="pill pill--bad">改动</span></td></tr>
+            <tr><td>平台：Swappa、eBay Sold、闲鱼、爱回收等</td><td>本站不抓取任何平台；这些平台的条款和 robots 需要你本人确认后人工记录</td><td><span class="pill pill--warn">来源：用户 Grok 对话，未独立核验</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- 04 价签台 -->
+<section class="band" id="tool" aria-labelledby="h-tool">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">04</span><span>建站 · 交互工具</span></p>
+      <h2 id="h-tool">价签台：<br>贴观测，出价签。</h2>
+      <p class="lede">把观测记录贴进来（或选 CSV 文件），按型号出一张价签：在售中位数和四分位、可核实成交、成色倍数、异常低价、可信度和改价轨迹。下架和没证据的成交单独列出，不混进成交价。全部在浏览器里算。</p>
+    </header>
+
+    <div class="frame reveal">
+      <div class="seg" role="tablist" aria-label="工具分页">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" id="tab-a" aria-selected="true" aria-controls="pane-a">算价格分布</button>
+        <button type="button" role="tab" id="tab-b" aria-selected="false" aria-controls="pane-b" tabindex="-1">型号库（100 个）</button>
+      </div>
+
+      <div id="pane-a" role="tabpanel" aria-labelledby="tab-a" class="pane">
+        <div class="tool-grid">
+          <div class="card">
+            <label class="lb" for="csv">观测记录 <span style="font-weight:500;color:var(--l-ink3)">CSV，第一行是列名；也可直接从表格软件粘贴</span></label>
+            <textarea id="csv" spellcheck="false" rows="10" placeholder="观测ID,挂牌ID,产品ID,规格,成色,…" aria-describedby="csv-hint"></textarea>
+            <p class="hint" id="csv-hint">同一个挂牌多次观测请用同一个「挂牌ID」，统计时只取最新一次。状态「已下架」永远不算成交；「已成交」只有成交证据是「平台核实」或「平台已售标记」才算可核实成交。数据只在这台设备的浏览器里处理。</p>
+          </div>
+          <div class="card">
+            <div class="row"><label class="drop" for="file"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>选择 CSV 文件<input id="file" type="file" accept=".csv,text/csv"></label><span id="fname"></span></div>
+            <div class="row"><label class="lb" for="low" style="margin:0">异常低价线</label><select id="low" aria-describedby="low-hint"><option value="0.6">60%</option><option value="0.65" selected>65%</option><option value="0.7">70%</option></select></div>
+            <p class="hint" id="low-hint" style="margin-top:4px">同成色中位数的百分比，65% 是建议值。</p>
+            <div class="stack" style="margin-top:14px">
+              <button type="button" id="b-run" class="btn btn-primary">计算</button>
+              <button type="button" id="b-demo" class="btn btn-soft">载入构造示例</button>
+            </div>
+            <div class="row">
+              <button type="button" id="b-tpl" class="btn btn-ghost btn-sm">下载空模板</button>
+              <button type="button" id="b-out" class="btn btn-ghost btn-sm" disabled>导出带标记 CSV</button>
+              <button type="button" id="b-clear" class="btn btn-sm">清空</button>
+            </div>
+            <div id="msgs" aria-live="polite"></div>
+          </div>
+        </div>
+        <div id="out" aria-live="polite"><p class="empty">贴入记录后点「计算」，或先载入构造示例（3 个虚构型号，价格是编的）。</p></div>
+      </div>
+
+      <div id="pane-b" role="tabpanel" aria-labelledby="tab-b" class="pane" hidden>
+        <div class="m-tools">
+          <label class="sr" for="m-cat">品类</label><select id="m-cat"><option value="">全部品类</option></select>
+          <label class="sr" for="m-q">搜索</label><input class="field search" id="m-q" type="search" placeholder="如：iPhone 15、Switch" autocomplete="off">
+          <span id="m-n"></span>
+        </div>
+        <div class="tw" tabindex="0" role="region" aria-label="型号库">
+          <table>
+            <thead><tr><th>产品ID</th><th>品类</th><th>品牌</th><th>型号</th><th>受控规格</th><th>影响价格的关键因素</th></tr></thead>
+            <tbody id="m-body"></tbody>
+          </table>
+        </div>
+        <p class="hint">规格组合是本站整理的，不含价格；用于采集前请对照官方参数核对。</p>
+      </div>
+    </div>
+
+    <details class="more reveal">
+      <summary>字段与规则 <span class="cnt">19 列，6 列必填</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <div class="tw" tabindex="0" role="region" aria-label="字段规则">
+        <table>
+          <thead><tr><th>列</th><th>必填</th><th>规则</th></tr></thead>
+          <tbody>
+            <tr><td>挂牌ID</td><td><span class="pill pill--ok">是</span></td><td>同一个挂牌多次观测用同一个 ID；统计只取最新一次</td></tr>
+            <tr><td>产品ID</td><td><span class="pill pill--ok">是</span></td><td>必须在型号库里（P001–P100）；演示用 D01–D03</td></tr>
+            <tr><td>规格</td><td></td><td>与型号库的受控规格不一致 → 不进统计</td></tr>
+            <tr><td>成色</td><td><span class="pill pill--ok">是</span></td><td>99新 / 95新 / 90新 / 85新 / 有瑕疵</td></tr>
+            <tr><td>观测日期</td><td><span class="pill pill--ok">是</span></td><td>YYYY-MM-DD</td></tr>
+            <tr><td>价格</td><td><span class="pill pill--ok">是</span></td><td>&gt; 0；同一型号里少数币种的行不进统计</td></tr>
+            <tr><td>状态</td><td><span class="pill pill--ok">是</span></td><td>在售 / 已下架 / 已成交；已下架永远不算成交</td></tr>
+            <tr><td>成交证据</td><td></td><td>只有「平台核实」「平台已售标记」能让已成交变成可核实成交</td></tr>
+            <tr><td>来源类型</td><td></td><td>平台核实成交 / 质检平台挂牌 / 个人挂牌 / 来源不明 → 决定可信度</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">完整定义见 <a href="data/observations.schema.json">data/observations.schema.json</a>（Table Schema）；空模板在 <a href="data/observations-template.csv">data/observations-template.csv</a>。</p>
+    </details>
+  </div>
+</section>
+
+<!-- 05 GitHub 仓库 -->
+<section class="band alt" id="s03" aria-labelledby="h-s03">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">05</span><span>GitHub 仓库</span></p>
+      <h2 id="h-s03">18 个真实仓库，<br>前 3 名已经试跑。</h2>
+      <p class="lede">2026-12-17 15:21 – 15:23 通过 GitHub 连接器逐个读了默认分支最新提交和许可证（上海时间）。打分：适配 40 / 协同 30 / 追踪恢复 20 / 维护许可 10。</p>
+    </header>
+
+    <div class="bento">
+      <article class="tile c3 reveal"><p class="k">候选仓库</p><p class="v">18</p><p class="cap">都是 GitHub 上的真实仓库，star、许可证和提交时间可查。</p></article>
+      <article class="tile c3 ok bar reveal" style="--i:1"><p class="k"><span class="dot dot--ok"></span>实测通过</p><p class="v">3</p><p class="cap">duckdb · frictionless-py · statsmodels</p></article>
+      <article class="tile c3 reveal" style="--i:2"><p class="k">最高分 · duckdb/duckdb</p><p class="v">84<small>/100</small></p><p class="cap">quantile_cont 与本站用同一种线性插值，24 项结果逐项一致。</p></article>
+      <article class="tile c3 idle bar reveal" style="--i:3"><p class="k">未纳入</p><p class="v">2<small>类</small></p><p class="cap">各二手平台的非官方爬虫；camelcamelcamel 等闭源价格追踪服务。</p></article>
+    </div>
+
+    <div class="legend reveal" aria-hidden="true"><span><i class="a"></i>适配 40</span><span><i class="b"></i>协同 30</span><span><i class="c"></i>追踪恢复 20</span><span><i class="d"></i>维护许可 10</span><span style="margin-left:auto">点一行看可借的机制</span></div>
+    <div class="repos reveal" id="repos">
+<!-- REPOS:START -->
+      <details class="repo" id="repo-1"><summary><span class="rk">01</span><span class="nm">duckdb/duckdb</span><span class="rb" aria-hidden="true"><i class="a" style="width:32%"></i><i class="b" style="width:26%"></i><i class="c" style="width:16%"></i><i class="d" style="width:10%"></i></span><span class="sc">84</span><span class="meta"><span class="lic">MIT</span><span>2026-12-17</span></span><span class="pill pill--ok">实测通过</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>quantile_cont 线性插值分位数、窗口函数取每个挂牌最新一条。</p><p style="margin-top:8px"><a href="https://github.com/duckdb/duckdb" rel="noopener">duckdb/duckdb</a> · ★ 44,044 · <code>91843ab</code> · 2026-12-17 02:41</p></div><div><p class="lbl">说明</p><p>t3：同一份构造示例，duckdb SQL 与价签台 JS 的在售中位数、P25、P75、各成色中位数逐项一致。</p><p style="margin-top:8px;color:var(--l-ink3)">DuckDB is a high-performance analytical database system</p></div></div></details>
+      <details class="repo" id="repo-2"><summary><span class="rk">02</span><span class="nm">frictionlessdata/frictionless-py</span><span class="rb" aria-hidden="true"><i class="a" style="width:34%"></i><i class="b" style="width:24%"></i><i class="c" style="width:16%"></i><i class="d" style="width:9%"></i></span><span class="sc">83</span><span class="meta"><span class="lic">MIT</span><span>2026-11-24</span></span><span class="pill pill--ok">实测通过</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>Table Schema：列类型、必填、枚举约束。</p><p style="margin-top:8px"><a href="https://github.com/frictionlessdata/frictionless-py" rel="noopener">frictionlessdata/frictionless-py</a> · ★ 864 · <code>a89290d</code> · 2026-11-24 19:54</p></div><div><p class="lbl">说明</p><p>t3：模板和构造示例通过校验；故意写错成色、日期、状态的样本按行报出错误。</p><p style="margin-top:8px;color:var(--l-ink3)">Data management framework for Python that provides functionality to describe, extract, validate, and transform tabular data</p></div></div></details>
+      <details class="repo" id="repo-3"><summary><span class="rk">03</span><span class="nm">statsmodels/statsmodels</span><span class="rb" aria-hidden="true"><i class="a" style="width:30%"></i><i class="b" style="width:22%"></i><i class="c" style="width:16%"></i><i class="d" style="width:10%"></i></span><span class="sc">78</span><span class="meta"><span class="lic">BSD-3-Clause</span><span>2026-12-17</span></span><span class="pill pill--ok">实测通过</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>OLS 享乐回归：log(价格) ~ 成色 + 电池 + 配件。</p><p style="margin-top:8px"><a href="https://github.com/statsmodels/statsmodels" rel="noopener">statsmodels/statsmodels</a> · ★ 11,818 · <code>c0dec41</code> · 2026-12-17 15:14</p></div><div><p class="lbl">说明</p><p>t3：在构造示例上跑回归，成色系数的顺序与价签台的成色倍数一致（只验证方法，数据是编的）。</p><p style="margin-top:8px;color:var(--l-ink3)">Statsmodels: statistical modeling and econometrics in Python</p></div></div></details>
+      <details class="repo" id="repo-4"><summary><span class="rk">04</span><span class="nm">openfoodfacts/open-prices</span><span class="rb" aria-hidden="true"><i class="a" style="width:34%"></i><i class="b" style="width:22%"></i><i class="c" style="width:14%"></i><i class="d" style="width:7%"></i></span><span class="sc">77</span><span class="meta"><span class="lic">AGPL-3.0</span><span>2026-12-17</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>每个价格挂一个证据（proof），证据有类型。</p><p style="margin-top:8px"><a href="https://github.com/openfoodfacts/open-prices" rel="noopener">openfoodfacts/open-prices</a> · ★ 118 · <code>63974f5</code> · 2026-12-17 06:47</p></div><div><p class="lbl">说明</p><p>AGPL-3.0；只借思路，对应本站的「成交证据」列。</p><p style="margin-top:8px;color:var(--l-ink3)">An open database of prices 🧾💸💰🏷️🤑🍽️</p></div></div></details>
+      <details class="repo" id="repo-5"><summary><span class="rk">05</span><span class="nm">dbt-labs/dbt</span><span class="rb" aria-hidden="true"><i class="a" style="width:28%"></i><i class="b" style="width:22%"></i><i class="c" style="width:16%"></i><i class="d" style="width:10%"></i></span><span class="sc">76</span><span class="meta"><span class="lic">Apache-2.0</span><span>2026-12-17</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>snapshot：按生效区间保存历史，不覆盖。</p><p style="margin-top:8px"><a href="https://github.com/dbt-labs/dbt" rel="noopener">dbt-labs/dbt</a> · ★ 14,300 · <code>f82f790</code> · 2026-12-17 11:55</p></div><div><p class="lbl">说明</p><p>放大后用来记挂牌状态变化。</p><p style="margin-top:8px;color:var(--l-ink3)">dbt enables data analysts and engineers to transform their data using the same practices that software engineers use to build applications.</p></div></div></details>
+      <details class="repo" id="repo-6"><summary><span class="rk">06</span><span class="nm">dgtlmoon/changedetection.io</span><span class="rb" aria-hidden="true"><i class="a" style="width:26%"></i><i class="b" style="width:22%"></i><i class="c" style="width:16%"></i><i class="d" style="width:8%"></i></span><span class="sc">72</span><span class="meta"><span class="lic">Apache-2.0</span><span>2026-12-17</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>监控网页变化并留历史。</p><p style="margin-top:8px"><a href="https://github.com/dgtlmoon/changedetection.io" rel="noopener">dgtlmoon/changedetection.io</a> · ★ 36,476 · <code>6d7089f</code> · 2026-12-17 02:09</p></div><div><p class="lbl">说明</p><p>用在平台上前要先确认条款允许；本站不做抓取。</p><p style="margin-top:8px;color:var(--l-ink3)">Best and simplest tool for website change detection, web page monitoring, and website change alerts. Perfect for tracking content changes, price drops, restock alerts, and website defacement monitoring— MCP included! all for free or enjoy our SaaS plan!</p></div></div></details>
+      <details class="repo" id="repo-7"><summary><span class="rk">07</span><span class="nm">unionai-oss/pandera</span><span class="rb" aria-hidden="true"><i class="a" style="width:26%"></i><i class="b" style="width:22%"></i><i class="c" style="width:12%"></i><i class="d" style="width:10%"></i></span><span class="sc">70</span><span class="meta"><span class="lic">MIT</span><span>2026-12-17</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>DataFrame 级别的校验规则。</p><p style="margin-top:8px"><a href="https://github.com/unionai-oss/pandera" rel="noopener">unionai-oss/pandera</a> · ★ 4,567 · <code>2f25b27</code> · 2026-12-17 10:21</p></div><div><p class="lbl">说明</p><p>Python 侧入库校验的另一选择。</p><p style="margin-top:8px;color:var(--l-ink3)">A light-weight, flexible, and expressive statistical data testing library</p></div></div></details>
+      <details class="repo" id="repo-8"><summary><span class="rk">08</span><span class="nm">fivetran/great_expectations</span><span class="rb" aria-hidden="true"><i class="a" style="width:24%"></i><i class="b" style="width:22%"></i><i class="c" style="width:12%"></i><i class="d" style="width:10%"></i></span><span class="sc">68</span><span class="meta"><span class="lic">Apache-2.0</span><span>2026-12-16</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>数据质量期望与报告。</p><p style="margin-top:8px"><a href="https://github.com/fivetran/great_expectations" rel="noopener">fivetran/great_expectations</a> · ★ 11,992 · <code>8af0e83</code> · 2026-12-16 01:08</p></div><div><p class="lbl">说明</p><p>仓库现在显示为 fivetran/great_expectations。</p><p style="margin-top:8px;color:var(--l-ink3)">Always know what to expect from your data.</p></div></div></details>
+      <details class="repo" id="repo-9"><summary><span class="rk">09</span><span class="nm">yzhao062/pyod</span><span class="rb" aria-hidden="true"><i class="a" style="width:26%"></i><i class="b" style="width:18%"></i><i class="c" style="width:12%"></i><i class="d" style="width:10%"></i></span><span class="sc">66</span><span class="meta"><span class="lic">BSD-2-Clause</span><span>2026-12-16</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>多种异常检测算法。</p><p style="margin-top:8px"><a href="https://github.com/yzhao062/pyod" rel="noopener">yzhao062/pyod</a> · ★ 10,129 · <code>583ae46</code> · 2026-12-16 15:34</p></div><div><p class="lbl">说明</p><p>样本少时规则阈值比模型更可解释。</p><p style="margin-top:8px;color:var(--l-ink3)">A Python library for anomaly detection across tabular, time series, graph, text, image, and audio data. 60+ detectors, benchmark-backed ADEngine orchestration, and an agentic workflow for AI agents.</p></div></div></details>
+      <details class="repo" id="repo-10"><summary><span class="rk">10</span><span class="nm">simonw/datasette</span><span class="rb" aria-hidden="true"><i class="a" style="width:22%"></i><i class="b" style="width:20%"></i><i class="c" style="width:12%"></i><i class="d" style="width:10%"></i></span><span class="sc">64</span><span class="meta"><span class="lic">Apache-2.0</span><span>2026-12-17</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>把 SQLite 发布成可浏览、可查询的网页。</p><p style="margin-top:8px"><a href="https://github.com/simonw/datasette" rel="noopener">simonw/datasette</a> · ★ 11,823 · <code>1b5acfa</code> · 2026-12-17 00:07</p></div><div><p class="lbl">说明</p><p>数据积累后可以只读公开。</p><p style="margin-top:8px;color:var(--l-ink3)">An open source multi-tool for exploring and publishing data</p></div></div></details>
+      <details class="repo" id="repo-11"><summary><span class="rk">11</span><span class="nm">simonw/sqlite-utils</span><span class="rb" aria-hidden="true"><i class="a" style="width:20%"></i><i class="b" style="width:20%"></i><i class="c" style="width:12%"></i><i class="d" style="width:10%"></i></span><span class="sc">62</span><span class="meta"><span class="lic">Apache-2.0</span><span>2026-12-15</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>CSV 一键导入 SQLite。</p><p style="margin-top:8px"><a href="https://github.com/simonw/sqlite-utils" rel="noopener">simonw/sqlite-utils</a> · ★ 2,292 · <code>ede1f8f</code> · 2026-12-15 06:40</p></div><div><p class="lbl">说明</p><p>从 CSV 过渡到数据库。</p><p style="margin-top:8px;color:var(--l-ink3)">Python CLI utility and library for manipulating SQLite databases</p></div></div></details>
+      <details class="repo" id="repo-12"><summary><span class="rk">12</span><span class="nm">pola-rs/polars</span><span class="rb" aria-hidden="true"><i class="a" style="width:18%"></i><i class="b" style="width:20%"></i><i class="c" style="width:10%"></i><i class="d" style="width:10%"></i></span><span class="sc">58</span><span class="meta"><span class="lic">MIT</span><span>2026-12-17</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>快速分组聚合。</p><p style="margin-top:8px"><a href="https://github.com/pola-rs/polars" rel="noopener">pola-rs/polars</a> · ★ 40,796 · <code>b0a2403</code> · 2026-12-17 14:23</p></div><div><p class="lbl">说明</p><p>数据量大时替代 pandas。</p><p style="margin-top:8px;color:var(--l-ink3)">Extremely fast Query Engine for DataFrames, written in Rust</p></div></div></details>
+      <details class="repo" id="repo-13"><summary><span class="rk">13</span><span class="nm">scikit-learn/scikit-learn</span><span class="rb" aria-hidden="true"><i class="a" style="width:20%"></i><i class="b" style="width:18%"></i><i class="c" style="width:10%"></i><i class="d" style="width:10%"></i></span><span class="sc">58</span><span class="meta"><span class="lic">BSD-3-Clause</span><span>2026-12-17</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>QuantileRegressor、IsolationForest。</p><p style="margin-top:8px"><a href="https://github.com/scikit-learn/scikit-learn" rel="noopener">scikit-learn/scikit-learn</a> · ★ 68,548 · <code>532ffb2</code> · 2026-12-17 15:10</p></div><div><p class="lbl">说明</p><p>需要足够样本。</p><p style="margin-top:8px;color:var(--l-ink3)">scikit-learn: machine learning in Python</p></div></div></details>
+      <details class="repo" id="repo-14"><summary><span class="rk">14</span><span class="nm">pydantic/pydantic</span><span class="rb" aria-hidden="true"><i class="a" style="width:16%"></i><i class="b" style="width:18%"></i><i class="c" style="width:10%"></i><i class="d" style="width:10%"></i></span><span class="sc">54</span><span class="meta"><span class="lic">MIT</span><span>2026-12-15</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>单条记录的字段校验。</p><p style="margin-top:8px"><a href="https://github.com/pydantic/pydantic" rel="noopener">pydantic/pydantic</a> · ★ 29,957 · <code>42b926d</code> · 2026-12-15 02:07</p></div><div><p class="lbl">说明</p><p>适合做录入 API。</p><p style="margin-top:8px;color:var(--l-ink3)">Data validation using Python type hints</p></div></div></details>
+      <details class="repo" id="repo-15"><summary><span class="rk">15</span><span class="nm">scipy/scipy</span><span class="rb" aria-hidden="true"><i class="a" style="width:18%"></i><i class="b" style="width:16%"></i><i class="c" style="width:10%"></i><i class="d" style="width:10%"></i></span><span class="sc">54</span><span class="meta"><span class="lic">BSD-3-Clause</span><span>2026-12-17</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>分位数与稳健统计。</p><p style="margin-top:8px"><a href="https://github.com/scipy/scipy" rel="noopener">scipy/scipy</a> · ★ 15,311 · <code>af57b4e</code> · 2026-12-17 09:26</p></div><div><p class="lbl">说明</p><p>基础库。</p><p style="margin-top:8px;color:var(--l-ink3)">SciPy library main repository</p></div></div></details>
+      <details class="repo" id="repo-16"><summary><span class="rk">16</span><span class="nm">shap/shap</span><span class="rb" aria-hidden="true"><i class="a" style="width:18%"></i><i class="b" style="width:14%"></i><i class="c" style="width:8%"></i><i class="d" style="width:10%"></i></span><span class="sc">50</span><span class="meta"><span class="lic">MIT</span><span>2026-12-14</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>解释哪个因素拉高拉低了价格。</p><p style="margin-top:8px"><a href="https://github.com/shap/shap" rel="noopener">shap/shap</a> · ★ 25,930 · <code>f2ce12a</code> · 2026-12-14 04:36</p></div><div><p class="lbl">说明</p><p>依赖先有模型和足够数据。</p><p style="margin-top:8px;color:var(--l-ink3)">A game theoretic approach to explain the output of any machine learning model.</p></div></div></details>
+      <details class="repo" id="repo-17"><summary><span class="rk">17</span><span class="nm">interpretml/interpret</span><span class="rb" aria-hidden="true"><i class="a" style="width:16%"></i><i class="b" style="width:14%"></i><i class="c" style="width:8%"></i><i class="d" style="width:10%"></i></span><span class="sc">48</span><span class="meta"><span class="lic">MIT</span><span>2026-12-08</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>可解释模型（EBM）。</p><p style="margin-top:8px"><a href="https://github.com/interpretml/interpret" rel="noopener">interpretml/interpret</a> · ★ 7,010 · <code>973ce93</code> · 2026-12-08 03:54</p></div><div><p class="lbl">说明</p><p>同上。</p><p style="margin-top:8px;color:var(--l-ink3)">Fit interpretable models. Explain blackbox machine learning. </p></div></div></details>
+      <details class="repo" id="repo-18"><summary><span class="rk">18</span><span class="nm">meta/prophet</span><span class="rb" aria-hidden="true"><i class="a" style="width:14%"></i><i class="b" style="width:14%"></i><i class="c" style="width:8%"></i><i class="d" style="width:9%"></i></span><span class="sc">45</span><span class="meta"><span class="lic">MIT</span><span>2026-12-05</span></span><span class="pill pill--idle">源码或文档可见</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div class="db"><div><p class="lbl">可借的机制</p><p>时间序列趋势。</p><p style="margin-top:8px"><a href="https://github.com/meta/prophet" rel="noopener">meta/prophet</a> · ★ 20,555 · <code>bc14ac2</code> · 2026-12-05 19:13</p></div><div><p class="lbl">说明</p><p>仓库现在显示为 meta/prophet；二手价格观测稀疏，暂不适用。</p><p style="margin-top:8px;color:var(--l-ink3)">Tool for producing high quality forecasts for time series data that has multiple seasonality with linear or non-linear growth.</p></div></div></details>
+<!-- REPOS:END -->
+    </div>
+
+    <h3 class="sub reveal">Top 3 试跑</h3>
+    <div class="bento">
+      <article class="tile c4 r3 reveal">
+        <p class="top"><span class="pill pill--ok"><svg class="ic" style="width:14px;height:14px" aria-hidden="true"><use href="#i-check"/></svg>实测通过</span><span class="num">duckdb 2.0.1</span></p>
+        <p class="v">24<small>/24 项一致</small></p>
+        <p class="txt small">把构造示例读进 duckdb，用 SQL 重做同样的口径：每个挂牌取最新一条、去掉规格不符和少数币种、只算在售。3 个型号的 n / P25 / 中位数 / P75、各成色中位数、可核实成交中位数，和价签台 JS 结果逐项一致（quantile_cont 与 JS 用同一种线性插值）。</p>
+        <pre tabindex="0" role="region" aria-label="duckdb 2.0.1 的复现命令">cd trials
 node t3_export.js &gt; t3_js.json
 pip install duckdb frictionless statsmodels pandas
-python t3_top3.py &gt; t3_py.json</pre></div><div><h4>frictionless 5.21.0 <span class="st st-p">实测通过</span></h4><p>用 data/observations.schema.json（Table Schema）校验：空模板通过；构造示例 39 行通过；故意写错的 4 行样本报出 10 个错误，逐行指出成色写成「九五新」、日期用了斜杠、状态写成「卖了」、产品 ID / 电池 / 价格 / 币种 / 成交证据格式不对，以及观测 ID 重复。</p><pre tabindex="0" role="region" aria-label="frictionless 5.21.0 的复现命令">cd trials
-python t3_top3.py  # 结果里的 frictionless 部分</pre></div><div><h4>statsmodels 0.15.0 <span class="st st-p">实测通过</span></h4><p>对演示机 A 的 15 个在售挂牌做 log(价格) ~ 成色 回归：99新 ×1.225、90新 ×0.972、85新 ×0.848、有瑕疵 ×0.678（以 95 新为 1，R²=0.489），成色顺序与价签台的中位数倍数一致；数值偏高，是因为 95 新里那条 1,300 元的异常挂牌拉低了基准均值，中位数不受影响。加入「配件全套」后 85 新反而高于 90 新：15 条样本里不全套的只有两条，变量互相纠缠。结论：样本少时用中位数倍数，回归等数据多了再用。数据是编的，这里只验证方法。</p><pre tabindex="0" role="region" aria-label="statsmodels 0.15.0 的复现命令">cd trials
-python t3_top3.py  # 结果里的 ols 部分</pre></div></div><div class="port"><h3>最值得移植：openfoodfacts/open-prices 的「价格挂证据」</h3><p>open-prices 里价格可以关联一条证据（proof），证据有固定类型：PRICE_TAG（价签）、RECEIPT（小票）、GDPR_REQUEST、SHOP_IMPORT（见 open_prices/proofs/constants.py），并且规定单店类证据要求同一地点、日期和币种。本站把它落成「成交证据」列：只有「平台核实」「平台已售标记」能让一条记录变成可核实成交；截图、买家口头确认、空白都只算成交未证实。同一型号里币种不一致的行不进统计，也是借的这条思路。</p></div><h3>三条路：正常 / 超时 / 人工退回</h3><figure class="wide"><img src="media/branches.svg" alt="一条价格观测的三条路：正常、超时、人工退回" width="900" height="430" loading="lazy"></figure><h3>每个仓库一张价签</h3><div class="cards"><img src="media/repos/01.svg" alt="#1 duckdb/duckdb，84 分，实测通过" width="560" height="300" loading="lazy"><img src="media/repos/02.svg" alt="#2 frictionlessdata/frictionless-py，83 分，实测通过" width="560" height="300" loading="lazy"><img src="media/repos/03.svg" alt="#3 statsmodels/statsmodels，78 分，实测通过" width="560" height="300" loading="lazy"><img src="media/repos/04.svg" alt="#4 openfoodfacts/open-prices，77 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/05.svg" alt="#5 dbt-labs/dbt，76 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/06.svg" alt="#6 dgtlmoon/changedetection.io，72 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/07.svg" alt="#7 unionai-oss/pandera，70 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/08.svg" alt="#8 fivetran/great_expectations，68 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/09.svg" alt="#9 yzhao062/pyod，66 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/10.svg" alt="#10 simonw/datasette，64 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/11.svg" alt="#11 simonw/sqlite-utils，62 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/12.svg" alt="#12 pola-rs/polars，58 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/13.svg" alt="#13 scikit-learn/scikit-learn，58 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/14.svg" alt="#14 pydantic/pydantic，54 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/15.svg" alt="#15 scipy/scipy，54 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/16.svg" alt="#16 shap/shap，50 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/17.svg" alt="#17 interpretml/interpret，48 分，源码或文档可见" width="560" height="300" loading="lazy"><img src="media/repos/18.svg" alt="#18 meta/prophet，45 分，源码或文档可见" width="560" height="300" loading="lazy"></div></div></section><section class="shelf" id="s04" aria-labelledby="h-s04"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>04</span><span class="bc"></span><span class="k">第一性原理 7 问</span></div><h2 id="h-s04">价格到底是什么</h2></div><div class="shelf-body"><div class="qa"><div><b>1. 价格是什么？</b>是某个时间、某个地点、某个状态的一个报价或成交。离开这三样的价格没有意义，所以每行必须有观测日期、地区和状态。</div><div><b>2. 挂牌价和成交价哪个真？</b>成交价更真，但很难拿到；挂牌价容易拿但偏高。两者分开统计，不混算。</div><div><b>3. 下架说明什么？</b>可能卖了，也可能卖家放弃、平台删除、换了个链接重挂。所以下架不能算成交。</div><div><b>4. 为什么要控规格？</b>128GB 和 256GB 的价差可能比成色价差还大。不控规格，成色分析就没意义。</div><div><b>5. 什么是异常低价？</b>在同型号同成色里明显偏低的报价。它可能是捡漏、隐瞒缺陷或引流假单，工具只提示、不下结论。</div><div><b>6. 可信度从哪来？</b>来自证据，不来自平台名气：平台核实的成交 &gt; 有质检的挂牌 &gt; 个人挂牌 &gt; 下架或来源不明。</div><div><b>7. 最小可用的数据是什么？</b>挂牌 ID、产品 ID、成色、观测日期、价格、状态。有这 6 列就能算；其它列帮助解释价差。</div></div><div class="act"><h3>结论行动</h3><ol><li>先只追 5 个你关心的型号，每周记一次，至少 4 周，再看分布是否稳定。</li><li>每个挂牌给固定 ID（平台链接里的编号即可），改价就追加一行而不是覆盖。</li><li>只有看到平台的已售标记或核实信息才把状态写成已成交，并填成交证据。</li><li>异常低价逐条看原页：缺陷描述、配件、是否要求私下交易。</li><li>型号库的规格先对照官方参数核一遍，再开始采集。</li></ol></div></div></section><section class="shelf" id="tool" aria-labelledby="h-tool"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>05</span><span class="bc"></span><span class="k">建站 · 交互工具</span></div><h2 id="h-tool">价签台：贴观测，出价签</h2></div><div class="shelf-body"><p class="lede">把观测记录贴进来（或选 CSV 文件），按型号出一张价签：在售中位数和四分位、可核实成交、成色倍数、异常低价、可信度和改价轨迹。下架和没证据的成交会被单独列出，不混进成交价。全部在浏览器里算。</p><div class="tool-tabs" role="tablist" aria-label="工具分页">
- <button role="tab" id="tab-a" aria-selected="true" aria-controls="pane-a">价签台：算价格分布</button>
- <button role="tab" id="tab-b" aria-selected="false" aria-controls="pane-b" tabindex="-1">型号库（100 个）</button>
-</div>
-<div id="pane-a" role="tabpanel" aria-labelledby="tab-a" class="pane">
- <div class="in-row">
-  <div class="in-main">
-   <label for="csv" class="lb">观测记录（CSV，第一行是列名；可直接从表格软件复制粘贴）</label>
-   <textarea id="csv" spellcheck="false" rows="9" placeholder="观测ID,挂牌ID,产品ID,规格,成色,…"></textarea>
-   <p class="hint">同一个挂牌多次观测请用同一个「挂牌ID」，统计时只取最新一次。状态「已下架」永远不算成交；「已成交」只有成交证据是「平台核实」或「平台已售标记」才算可核实成交。数据只在这台设备的浏览器里处理。</p>
+python t3_top3.py &gt; t3_py.json</pre>
+      </article>
+      <article class="tile c4 r3 reveal" style="--i:1">
+        <p class="top"><span class="pill pill--ok"><svg class="ic" style="width:14px;height:14px" aria-hidden="true"><use href="#i-check"/></svg>实测通过</span><span class="num">frictionless 5.21.0</span></p>
+        <p class="v">10<small>个错误</small></p>
+        <p class="txt small">用 data/observations.schema.json（Table Schema）校验：空模板通过；构造示例 39 行通过；故意写错的 4 行样本报出 10 个错误，逐行指出成色写成「九五新」、日期用了斜杠、状态写成「卖了」、产品 ID / 电池 / 价格 / 币种 / 成交证据格式不对，以及观测 ID 重复。</p>
+        <pre tabindex="0" role="region" aria-label="frictionless 5.21.0 的复现命令">cd trials
+python t3_top3.py  # frictionless 部分</pre>
+      </article>
+      <article class="tile c4 r3 reveal" style="--i:2">
+        <p class="top"><span class="pill pill--ok"><svg class="ic" style="width:14px;height:14px" aria-hidden="true"><use href="#i-check"/></svg>实测通过</span><span class="num">statsmodels 0.15.0</span></p>
+        <p class="v">R² 0.49</p>
+        <p class="txt small">对演示机 A 的 15 个在售挂牌做 log(价格) ~ 成色 回归：99新 ×1.225、90新 ×0.972、85新 ×0.848、有瑕疵 ×0.678（以 95 新为 1）。成色顺序与价签台的中位数倍数一致；数值偏高，是因为 95 新里那条 1,300 元的异常挂牌拉低了基准均值，中位数不受影响。加入「配件全套」后 85 新反而高于 90 新：15 条样本里不全套的只有两条，变量互相纠缠。结论：样本少时用中位数倍数，回归等数据多了再用。数据是编的，这里只验证方法。</p>
+        <pre tabindex="0" role="region" aria-label="statsmodels 0.15.0 的复现命令">cd trials
+python t3_top3.py  # ols 部分</pre>
+      </article>
+    </div>
+
+    <div class="callout reveal">
+      <div>
+        <h3>最值得移植：openfoodfacts/open-prices 的「价格挂证据」</h3>
+        <p>open-prices 里价格可以关联一条证据（proof），证据有固定类型：PRICE_TAG（价签）、RECEIPT（小票）、GDPR_REQUEST、SHOP_IMPORT（见 open_prices/proofs/constants.py），并且规定单店类证据要求同一地点、日期和币种。</p>
+      </div>
+      <div class="side"><b>本站的落法</b><br>「成交证据」列：只有「平台核实」「平台已售标记」能让一条记录变成可核实成交；截图、买家口头确认、空白都只算成交未证实。同一型号里币种不一致的行不进统计，也是借的这条思路。open-prices 是 AGPL-3.0，只借思路，不复制代码。</div>
+    </div>
   </div>
-  <div class="in-side">
-   <div class="row"><label class="filebtn" for="file">或选择 CSV 文件<input id="file" type="file" accept=".csv,text/csv"></label><span id="fname"></span></div>
-   <div class="row"><label for="low">异常低价线</label><select id="low"><option value="0.6">60%</option><option value="0.65" selected>65%</option><option value="0.7">70%</option></select><span class="hint-inline">同成色中位数（建议值）</span></div>
-   <div class="row btns"><button id="b-run" class="btn-main">计算</button><button id="b-demo">载入构造示例</button></div>
-   <div class="row btns"><button id="b-tpl">下载空模板</button><button id="b-out" disabled>导出带标记 CSV</button><button id="b-clear">清空</button></div>
-   <div id="msgs" aria-live="polite"></div>
+</section>
+
+<!-- 06 全球参考 -->
+<section class="band dk" id="global" aria-labelledby="h-global">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">06</span><span>全球参考 · 2026-12-17 核对</span></p>
+      <h2 id="h-global">别处的成色<br>怎么叫。</h2>
+      <p class="lede">做映射表之前，先看几家官方自己怎么分。每条都注明出处；被人机验证拦住、没能打开的页面不引用。</p>
+    </header>
+
+    <div class="bento" style="--row:auto">
+      <article class="tile r0 c12 reveal" style="min-height:0;padding:26px">
+        <p class="k" style="margin-bottom:14px">成色叫法对照</p>
+        <div class="grades">
+          <div class="grow"><div class="who">Apple Certified Refurbished<small>不分成色档</small></div><div class="gs"><span class="g best">统一：全面功能测试</span><span class="g">一年保修</span><span class="g">最高省 15%</span></div><p class="note">官网原话：“Apple Certified Refurbished products include a one-year warranty, full functional testing, and savings up to 15%.” · <a href="https://www.apple.com/shop/refurbished" rel="noopener">apple.com/shop/refurbished</a></p></div>
+          <div class="grow"><div class="who">Back Market<small>手机、平板、电脑、手表 4 档；其它品类 2 档</small></div><div class="gs"><span class="g best">Premium</span><span class="g">Excellent</span><span class="g">Good</span><span class="g">Fair</span></div><p class="note">“Every item is fully functional, whatever its grade.” 成色只描述外观；Premium 含原厂零件、电池不低于 90%。· <a href="https://help.backmarket.com/en-us/articles/844928-what-do-back-market-condition-grades-mean" rel="noopener">help.backmarket.com</a></p></div>
+          <div class="grow"><div class="who">Amazon Renewed<small>同一个店里并存多种标签</small></div><div class="gs"><span class="g best">Certified Renewed</span><span class="g">Renewed Premium</span><span class="g">Renewed</span><span class="g">Refurbished</span></div><p class="note">2026-12-17 首页商品标题里同时出现的四种写法。· <a href="https://www.amazon.com/renewed" rel="noopener">amazon.com/renewed</a></p></div>
+          <div class="grow"><div class="who">爱回收<small>不按档位，按质检工序</small></div><div class="gs"><span class="g best">280+ 项质检工序</span><span class="g">70 余项细节检测</span><span class="g">Matrix3.0 全自动检测</span></div><p class="note">官网自述，用于说明「平台质检」长什么样，不是本站的评价。· <a href="https://www.aihuishou.com/" rel="noopener">aihuishou.com</a></p></div>
+          <div class="grow"><div class="who">本站<small>只用于统计分组</small></div><div class="gs"><span class="g best">99新</span><span class="g">95新</span><span class="g">90新</span><span class="g">85新</span><span class="g">有瑕疵</span></div><p class="note">对标任何平台之前先建映射表，映射本身要版本化。</p></div>
+        </div>
+      </article>
+
+      <article class="tile c3 reveal"><p class="k">全球电子废弃物 · 2022</p><p class="v">62<small>百万吨</small></p><p class="cap">比 2010 年增长 82%。来源：<a href="https://ewastemonitor.info/the-global-e-waste-monitor-2024/" rel="noopener">《全球电子废弃物监测 2024》</a>，ITU 与 UNITAR 发布。</p></article>
+      <article class="tile c3 reveal" style="--i:1"><p class="k">预计 2030 年</p><p class="v">82<small>百万吨</small></p><p class="cap">同一份报告的预测。二手流转是延长寿命最直接的办法。</p></article>
+      <article class="tile c3 warn bar reveal" style="--i:2"><p class="k"><span class="dot dot--warn"></span>被规范回收的比例</p><p class="v">22.3<small>%</small></p><p class="cap">其余部分没有进入可追溯的回收渠道。</p></article>
+      <article class="tile c3 reveal" style="--i:3"><p class="k">本站与它的关系</p><p class="big">只做口径，不做估算</p><p class="cap">这是一个数据方法练习：怎么记录、怎么算、怎么标出不可靠的状态。不参与回收量或回收费用的估算。</p></article>
+
+      <article class="tile dk c6 reveal" aria-labelledby="h-api">
+        <p class="k"><svg class="ic" style="width:16px;height:16px" aria-hidden="true"><use href="#i-lock"/></svg><span id="h-api">合规的数据路径：申请接口，不爬页面</span></p>
+        <ul class="refs">
+          <li><b>eBay Browse API</b><span>官方接口，按关键词、类目、GTIN 检索挂牌并筛选。文档写明所有方法都需要 application access token（client credentials 授权）。<a href="https://developer.ebay.com/api-docs/buy/browse/resources/item_summary/methods/search" rel="noopener">developer.ebay.com</a></span></li>
+          <li><b>PriceCharting</b><span>面向游戏、卡牌、漫画的价格指南，提供 Game Prices API 与 Marketplace API。<a href="https://www.pricecharting.com/api-documentation" rel="noopener">pricecharting.com</a></span></li>
+          <li><b>本站的做法</b><span>不抓取、不登录、不绕过平台限制。人工记录，每一行带成交证据。</span></li>
+        </ul>
+      </article>
+      <article class="tile dk c6 reveal" style="--i:1" aria-labelledby="h-unv">
+        <p class="k"><svg class="ic" style="width:16px;height:16px" aria-hidden="true"><use href="#i-eye"/></svg><span id="h-unv">没能核对，所以不引用</span></p>
+        <p class="txt small" style="margin-bottom:8px">以下页面在 2026-12-17 需要人机验证或返回 404，本次没有读到正文。它们列在这里只为说明「未核对」，不代表内容有误。</p>
+        <ul class="refs">
+          <li><b>Swappa</b><span>成色标准页（/about/conditions）触发 Cloudflare 验证。</span></li>
+          <li><b>eBay Refurbished 与 Terapeak</b><span>帮助页要求先完成人机验证。</span></li>
+          <li><b>Counterpoint Research 翻新手机市场报告</b><span>页面触发 Cloudflare 验证。</span></li>
+          <li><b>Samsung Certified Re-Newed</b><span>猜测的两个地址返回 404。</span></li>
+          <li><b>e-Stewards</b><span>首页可访问，是电子废弃物回收商的认证体系；具体条款页 404，只保留了这一句描述。</span></li>
+        </ul>
+      </article>
+    </div>
   </div>
- </div>
- <div id="out" aria-live="polite"><p class="empty">贴入记录后点「计算」，或先载入构造示例（3 个虚构型号，价格是编的）。</p></div>
-</div>
-<div id="pane-b" role="tabpanel" aria-labelledby="tab-b" class="pane" hidden>
- <div class="row"><label for="m-cat">品类</label><select id="m-cat"><option value="">全部</option></select><label for="m-q">搜索</label><input id="m-q" placeholder="如：iPhone 15、Switch"><span id="m-n" class="hint-inline"></span></div>
- <div class="tw" tabindex="0" role="region" aria-label="型号库"><table class="master"><thead><tr><th>产品ID</th><th>品类</th><th>品牌</th><th>型号</th><th>受控规格</th><th>影响价格的关键因素</th></tr></thead><tbody id="m-body"></tbody></table></div>
-</div>
-<figure class="wide"><img src="media/inspect-ai.svg" alt="AI 生成图：两只手在台灯下检查一部二手手机的屏幕，旁边是放大镜和空白检查卡" width="1152" height="864" loading="lazy"><figcaption class="cap">AI 生成 · 示意图，不是真实商品照片</figcaption></figure><h3>字段与规则</h3><div class="tw" tabindex="0" role="region" aria-label="字段规则"><table class=""><thead><tr><th>列</th><th>必填</th><th>规则</th></tr></thead><tbody><tr><td>挂牌ID</td><td>是</td><td>同一个挂牌多次观测用同一个 ID；统计只取最新一次</td></tr><tr><td>产品ID</td><td>是</td><td>必须在型号库里（P001–P100）；演示用 D01–D03</td></tr><tr><td>规格</td><td></td><td>与型号库的受控规格不一致 → 不进统计</td></tr><tr><td>成色</td><td>是</td><td>99新 / 95新 / 90新 / 85新 / 有瑕疵</td></tr><tr><td>观测日期</td><td>是</td><td>YYYY-MM-DD</td></tr><tr><td>价格</td><td>是</td><td>&gt; 0；同一型号里少数币种的行不进统计</td></tr><tr><td>状态</td><td>是</td><td>在售 / 已下架 / 已成交；已下架永远不算成交</td></tr><tr><td>成交证据</td><td></td><td>只有「平台核实」「平台已售标记」能让已成交变成可核实成交</td></tr><tr><td>来源类型</td><td></td><td>平台核实成交 / 质检平台挂牌 / 个人挂牌 / 来源不明 → 决定可信度</td></tr></tbody></table></div><p class="small">完整定义见 <a href="data/observations.schema.json">data/observations.schema.json</a>（Table Schema）。</p></div></section><section class="shelf" id="s06" aria-labelledby="h-s06"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>06</span><span class="bc"></span><span class="k">100 倍分析 · 只分析</span></div><h2 id="h-s06">放大 100 倍会坏在哪</h2></div><div class="shelf-body"><div class="tw" tabindex="0" role="region" aria-label="100 倍分析"><table class=""><thead><tr><th>方向</th><th>会发生什么</th></tr></thead><tbody><tr><td>观测 ×100（几百 → 几万行）</td><td>浏览器还能算，但手贴 CSV 会出错；要换成表格文件或 SQLite，并用 Table Schema 在入库前校验。</td></tr><tr><td>型号 ×100（100 → 1 万）</td><td>型号库维护变成主要工作：规格组合爆炸，需要按品类定义必填规格字段。</td></tr><tr><td>平台 ×100</td><td>每个平台的成色叫法不同（99 新、Excellent、A 级），需要映射表；映射本身要版本化。</td></tr><tr><td>频率 ×100（周 → 每小时）</td><td>人工记录不可行；只能用平台允许的数据接口，否则就是违规抓取。</td></tr><tr><td>用户 ×100</td><td>多人同时记录同一挂牌会重复；挂牌 ID 规则必须统一，最好是平台原生编号。</td></tr><tr><td>成交证据 ×100</td><td>截图会被伪造；只认平台侧的核实信息，截图类一律低可信。</td></tr><tr><td>异常 ×100</td><td>65% 阈值在新品降价期会误报一大片；要按日期窗口重算中位数。</td></tr><tr><td>地区 ×100</td><td>跨国比较需要汇率和税费，本站故意不换算；放大后要单独做币种分组。</td></tr><tr><td>商业化 ×100</td><td>如果拿来给别人估价，错误估价有赔付风险；必须显示样本数和可信度，样本少时拒绝给价。</td></tr><tr><td>存储 ×100</td><td>历史不能覆盖，要像 dbt snapshot 一样记生效区间；数据量上来后用 duckdb 做分析。</td></tr></tbody></table></div></div></section><section class="shelf" id="s07" aria-labelledby="h-s07"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>07</span><span class="bc"></span><span class="k">风险</span></div><h2 id="h-s07">对照 HMI 主线的 20 个风险</h2></div><div class="shelf-body"><div class="tw" tabindex="0" role="region" aria-label="20 个风险"><table class=""><thead><tr><th>#</th><th>风险</th><th>说明</th><th>处理</th></tr></thead><tbody><tr><td>1</td><td><b>偏离主线</b></td><td>二手价格追踪和汽车 HMI 无直接关系</td><td>只作数据方法练习，每周 ≤2 小时（建议值）</td></tr><tr><td>2</td><td><b>编造价格</b></td><td>对话里的「代表性样本」容易被当成真实数据</td><td>本站不收录任何价格；演示用虚构型号</td></tr><tr><td>3</td><td><b>平台条款</b></td><td>很多平台禁止自动抓取</td><td>只做人工记录，记录前确认条款</td></tr><tr><td>4</td><td><b>个人信息</b></td><td>挂牌页常有昵称、头像、手机号</td><td>模板里没有卖家字段；不要记录</td></tr><tr><td>5</td><td><b>规格错配</b></td><td>同型号不同存储混在一起</td><td>规格与型号库不一致的行不进统计</td></tr><tr><td>6</td><td><b>重复计数</b></td><td>同一挂牌多次观测被当作多台</td><td>按挂牌 ID 取最新一条</td></tr><tr><td>7</td><td><b>下架误判</b></td><td>把下架当成交会高估成交量</td><td>下架永远不算成交，规则写死在代码里</td></tr><tr><td>8</td><td><b>假成交</b></td><td>截图、聊天记录可伪造</td><td>只认平台核实或平台已售标记</td></tr><tr><td>9</td><td><b>小样本</b></td><td>某成色只有 1–2 条时倍数不可靠</td><td>工具标出样本数，少于 3 只作参考</td></tr><tr><td>10</td><td><b>阈值误报</b></td><td>65% 是建议值，换季降价时会误报</td><td>工具里可调，报告标建议值</td></tr><tr><td>11</td><td><b>币种混用</b></td><td>USD 与 CNY 混算</td><td>少数币种的行不进统计并提示</td></tr><tr><td>12</td><td><b>时间漂移</b></td><td>新机发布后旧机整体降价</td><td>按观测日期窗口看，别跨月混算</td></tr><tr><td>13</td><td><b>型号库错误</b></td><td>整理时规格组合可能写错</td><td>页面写明请对照官方参数核对</td></tr><tr><td>14</td><td><b>工具当估价器</b></td><td>有人直接用中位数报价</td><td>页面写明只作参考，显示样本数和可信度</td></tr><tr><td>15</td><td><b>迁移误用</b></td><td>把价格可信度规则直接套到座舱数据</td><td>只迁移「状态要显式显示」这一方法</td></tr><tr><td>16</td><td><b>许可证</b></td><td>open-prices 是 AGPL</td><td>只借思路（价格要附证据），不复制代码</td></tr><tr><td>17</td><td><b>浏览器存储</b></td><td>清缓存会丢数据</td><td>提供导出 CSV，提醒定期导出</td></tr><tr><td>18</td><td><b>CSV 格式</b></td><td>表格软件导出带 BOM 或分号分隔</td><td>解析器去 BOM，支持逗号和 Tab；分号不支持并会提示缺列</td></tr><tr><td>19</td><td><b>维护负担</b></td><td>停更后数据迅速过期</td><td>每行有观测日期，界面按日期看</td></tr><tr><td>20</td><td><b>作品集占比</b></td><td>这个案例对 HMI 岗位说服力有限</td><td>作品集里最多一页，讲状态显示方法</td></tr></tbody></table></div></div></section><section class="shelf" id="s08" aria-labelledby="h-s08"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>08</span><span class="bc"></span><span class="k">思维模型</span></div><h2 id="h-s08">20 个模型 + 额外 3 个</h2></div><div class="shelf-body"><div class="tw" tabindex="0" role="region" aria-label="20 个思维模型"><table class=""><thead><tr><th>#</th><th>模型</th><th>怎么用</th></tr></thead><tbody><tr><td>1</td><td><b>中位数与分位数</b></td><td>偏态价格用中位数和 P25–P75</td></tr><tr><td>2</td><td><b>对照组</b></td><td>同型号同成色才可比</td></tr><tr><td>3</td><td><b>享乐定价（hedonic）</b></td><td>价格 = 各属性贡献之和，用来拆成色、电池、配件</td></tr><tr><td>4</td><td><b>幸存者偏差</b></td><td>还挂着的多是没卖掉的，挂牌价偏高</td></tr><tr><td>5</td><td><b>证据等级</b></td><td>平台核实 &gt; 质检挂牌 &gt; 个人挂牌 &gt; 下架/不明</td></tr><tr><td>6</td><td><b>缓慢变化维度（SCD2）</b></td><td>历史不覆盖，记生效区间</td></tr><tr><td>7</td><td><b>基准率</b></td><td>先看这个型号平常的价差，再判断异常</td></tr><tr><td>8</td><td><b>锚定效应</b></td><td>卖家常按首价小幅降价，首价影响成交</td></tr><tr><td>9</td><td><b>柠檬市场</b></td><td>信息不对称让好货退出，质检能部分解决</td></tr><tr><td>10</td><td><b>截尾数据</b></td><td>下架的挂牌不知道结局，不能当成交</td></tr><tr><td>11</td><td><b>均值回归</b></td><td>极端低价多半会被撤下或证明有问题</td></tr><tr><td>12</td><td><b>信号成本</b></td><td>质检报告、官方保修是有成本的信号</td></tr><tr><td>13</td><td><b>长尾</b></td><td>少数型号贡献大部分观测</td></tr><tr><td>14</td><td><b>机会成本</b></td><td>时间花在这里就没花在 HMI 作品集上</td></tr><tr><td>15</td><td><b>最小可行数据</b></td><td>6 列就能开始</td></tr><tr><td>16</td><td><b>可逆性</b></td><td>只追加不覆盖，错了能回滚</td></tr><tr><td>17</td><td><b>反事实</b></td><td>这台如果没瑕疵会卖多少</td></tr><tr><td>18</td><td><b>帕累托</b></td><td>成色和存储解释大部分价差</td></tr><tr><td>19</td><td><b>冗余校验</b></td><td>同一指标两套实现对照（JS vs duckdb）</td></tr><tr><td>20</td><td><b>第二序效应</b></td><td>公开低价榜会吸引假单</td></tr></tbody></table></div><h3>额外模型</h3><div class="tw" tabindex="0" role="region" aria-label="额外模型"><table class=""><thead><tr><th>模型</th><th>怎么用</th></tr></thead><tbody><tr><td><b>Table Schema</b></td><td>列名、类型、枚举写成 schema，用 frictionless 校验</td></tr><tr><td><b>quantile_cont</b></td><td>线性插值分位数，JS 与 duckdb 用同一定义</td></tr><tr><td><b>证据字段（proof）</b></td><td>借 open-prices 的思路：每个价格都带证据类型</td></tr></tbody></table></div></div></section><section class="shelf" id="s09" aria-labelledby="h-s09"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>09</span><span class="bc"></span><span class="k">5 轮去 AI 味</span></div><h2 id="h-s09">每轮修一个真问题</h2></div><div class="shelf-body"><div class="tw" tabindex="0" role="region" aria-label="五轮记录"><table class=""><thead><tr><th>轮次</th><th>时间（上海）</th><th>问题</th><th>怎么发现</th><th>怎么改</th><th>怎么验证</th></tr></thead><tbody><tr><td>R1</td><td>2026-12-17 15:51</td><td>手机上挂牌轨迹表一个字一行</td><td>看 05-mobile-card 截图：价签卡片里的轨迹表在 390px 宽下把「95新」拆成两行，每行高度过百像素</td><td>轨迹表单元格不折行，表格在卡片内横向滚动；t5 加一条行高检查</td><td>重跑 t5：手机行高 &lt; 40px，整页无横向溢出</td></tr><tr><td>R2</td><td>2026-12-17 15:52</td><td>文件按钮显示英文 Choose File</td><td>看 02-tool 截图：原生文件输入框的按钮文字跟随浏览器语言，中文页面里出现英文</td><td>改成中文的虚线按钮（label 包住透明的 input，键盘焦点照常），选中后显示文件名</td><td>t5「选 CSV 文件也能算，并显示文件名」通过；axe 0 项违规</td></tr><tr><td>R3</td><td>2026-12-17 15:52</td><td>没有成交时「暂无」用大号绿色，像一个价格</td><td>看 02-tool 截图：演示本 B、演示掌机 C 的可核实成交栏是 30px 绿色「暂无」，扫一眼会以为有数</td><td>无成交时改成灰色小字「暂无可核实成交」</td><td>t5 检查 D02 卡片文案；截图确认</td></tr><tr><td>R4</td><td>2026-12-17 15:53</td><td>输入有错时，上一次的价签还留在页面上</td><td>排查 t5「选 CSV 文件」一条失败时（那次失败本身是测试脚本选择器写错）手动走了一遍：贴入一行写错成色的数据后，提示了错误，但下面仍显示上一次的 3 张价签，看起来像是新结果</td><td>没有可计算的行时清空结果区并说明原因，导出按钮同时禁用</td><td>t5 改为同时检查「报错 + 旧价签被清掉」，26/26 通过</td></tr><tr><td>R5</td><td>2026-12-17 15:53</td><td>封面两处不实在：价签左边悬空的灰条，和「0 编造的价格」这种口号式数字</td><td>看 01-top、04-mobile 截图：模拟挂钩的伪元素悬在价签外，像渲染错误；四个封面数字里只有这一个不是统计</td><td>删掉伪元素；数字换成「19 观测表字段」，不编造价格的说明放到页脚和验证节</td><td>重新截图确认；封面四个数字都能在页面里找到出处</td></tr></tbody></table></div></div></section><section class="shelf" id="verify" aria-labelledby="h-verify"><div class="rail"><div class="ptag" aria-hidden="true"><span class="no"><small>№</small>10</span><span class="bc"></span><span class="k">验证 · 只放在这里</span></div><h2 id="h-verify">验证结果</h2></div><div class="shelf-body"><div class="tw" tabindex="0" role="region" aria-label="验证"><table class=""><thead><tr><th>检查</th><th>结果</th><th>记录</th></tr></thead><tbody><tr><td>t1 核心算法单元测试（node）</td><td><b>20/20 通过</b></td><td><code>trials/t1_result.json</code></td></tr><tr><td>t3 JS vs duckdb 分位数</td><td><b>24/24 一致</b></td><td><code>trials/t3_py.json</code></td></tr><tr><td>t3 frictionless 校验</td><td><b>模板、示例通过；错误样本报 10 个错误</b></td><td><code>trials/t3_py.json</code></td></tr><tr><td>t5 页面与工具（本地，Chromium）</td><td><b>26/26 通过</b></td><td><code>trials/t5_result.json</code></td></tr><tr><td>t5 页面与工具（线上地址）</td><td><b>26/26 通过</b></td><td><code>trials/t5_live_result.json</code></td></tr><tr><td>curl -I 线上文件</td><td><b>55/56 返回 200</b></td><td><code>trials/head_check.txt</code></td></tr><tr><td>数据来源</td><td><b>型号库 100 个（不含价格）；价格 0 条真实数据；演示数据为虚构型号</b></td><td><code>data/products.json · data/demo-observations.csv</code></td></tr></tbody></table></div><h3>需要你本人确认</h3><ul><li>对话里提到的 xlsx 附件如果你还有原文件，是否要提供给我核对（导出里没有这个文件）</li><li>100 个型号的规格组合是否要按你的关注点调整（例如只保留手机和相机）</li><li>是否在某个平台开始人工记录；需要你本人确认该平台条款允许这样记录</li><li>异常低价线用 65% 是否合适（建议值，可在工具里改）</li><li>这个方向只当数据方法练习，是否同意每周投入上限</li></ul></div></section></main><footer><p>代码 MIT。本站不含任何真实价格；演示数据是虚构型号和编造数字。对话中的说法标注「来源：用户 Grok 对话，未独立核验」。图片为 AI 生成。仓库数据查询于 2026-12-17 15:23（上海时间）。报告全文：<a href="report.md">report.md</a> · 源码：<a href="https://github.com/wulinjun007/chat-16-used-gadget-prices">GitHub</a></p></footer></div><script src="lib/price.js"></script><script src="data/products.js"></script><script src="app.js"></script></body></html>
+</section>
+
+<!-- 07 GitHub 相关项目 -->
+<section class="band" id="related" aria-labelledby="h-related">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">07</span><span>GitHub 相关项目</span></p>
+      <h2 id="h-related">别人<br>做到哪了。</h2>
+      <p class="lede">先说结论：专门做「二手数码价格 + 证据等级」的开源项目，这次没有找到。相关的是官方接口封装、网页变化监控、一个开放价格库，和几个方法库。元数据由 GitHub API 实时查询。</p>
+    </header>
+    <div class="bento" style="--row:auto">
+      <article class="tile c4"><p class="top"><span class="pill pill--info">官方接口</span><span class="num">★ 219</span></p><h3 style="font-size:16px;word-break:break-all">hendt/ebay-api</h3><p class="txt small">eBay 官方 API 的 Node / TypeScript 封装。合规拿挂牌数据的路径是申请 API 访问（Browse API 需要 application access token），而不是爬页面。</p><p class="sp"></p><p class="cap">MIT · 最近提交 2026-12-17 · <a href="https://github.com/hendt/ebay-api" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">官方接口</span><span class="num">★ 860</span></p><h3 style="font-size:16px;word-break:break-all">timotheus/ebaysdk-python</h3><p class="txt small">较早的 eBay Python SDK，2023 年 5 月之后没有新提交；选型时要看它覆盖的是哪一代接口。</p><p class="sp"></p><p class="cap">其它 · 最近提交 2023-05-14 · <a href="https://github.com/timotheus/ebaysdk-python" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">变化监控</span><span class="num">★ 36,487</span></p><h3 style="font-size:16px;word-break:break-all">dgtlmoon/changedetection.io</h3><p class="txt small">自托管的网页变化监控，带价格下降提醒。用之前必须先确认目标平台条款允许，本站不做抓取。</p><p class="sp"></p><p class="cap">Apache-2.0 · 最近提交 2026-12-17 · <a href="https://github.com/dgtlmoon/changedetection.io" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">变化监控</span><span class="num">★ 1,200</span></p><h3 style="font-size:16px;word-break:break-all">clucraft/PriceGhost</h3><p class="txt small">对任意网页做价格追踪的自托管应用，本质是抓取；同样先看条款。</p><p class="sp"></p><p class="cap">未声明许可证 · 最近提交 2026-02-03 · <a href="https://github.com/clucraft/PriceGhost" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">变化监控</span><span class="num">★ 773</span></p><h3 style="font-size:16px;word-break:break-all">Cybrarist/Discount-Bandit</h3><p class="txt small">多用户的自托管价格追踪，覆盖 Amazon、eBay 等；同上。</p><p class="sp"></p><p class="cap">未声明许可证 · 最近提交 2026-10-26 · <a href="https://github.com/Cybrarist/Discount-Bandit" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">开放价格库</span><span class="num">★ 118</span></p><h3 style="font-size:16px;word-break:break-all">openfoodfacts/open-prices</h3><p class="txt small">开放的价格数据库：每个价格挂一条证据（proof），证据有类型。本站的「成交证据」列就是从它借的思路。</p><p class="sp"></p><p class="cap">AGPL-3.0 · 最近提交 2026-12-16 · <a href="https://github.com/openfoodfacts/open-prices" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">方法：删失数据</span><span class="num">★ 2,633</span></p><h3 style="font-size:16px;word-break:break-all">CamDavidsonPilon/lifelines</h3><p class="txt small">生存分析库。下架的挂牌「结局未知」，统计上叫删失（censoring）；数据多了以后可以用它给成交时间建模。</p><p class="sp"></p><p class="cap">MIT · 最近提交 2026-03-07 · <a href="https://github.com/CamDavidsonPilon/lifelines" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">方法：享乐回归</span><span class="num">★ 13</span></p><h3 style="font-size:16px;word-break:break-all">ual/hedonic-models</h3><p class="txt small">房租和房价的享乐模型。把价格拆成「成色、电池、配件」各自的贡献，是同一种方法。</p><p class="sp"></p><p class="cap">BSD-3-Clause · 最近提交 2017-11-20 · <a href="https://github.com/ual/hedonic-models" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">型号识别</span><span class="num">★ 3,570</span></p><h3 style="font-size:16px;word-break:break-all">matomo-org/device-detector</h3><p class="txt small">把各种写法的设备名归一成规范型号。做 100 个型号的「受控规格」库时，归一化是绕不开的一步。</p><p class="sp"></p><p class="cap">LGPL-3.0 · 最近提交 2026-12-14 · <a href="https://github.com/matomo-org/device-detector" rel="noopener">GitHub</a></p></article>
+      <article class="tile c4"><p class="top"><span class="pill pill--info">设备诊断</span><span class="num">★ 8,445</span></p><h3 style="font-size:16px;word-break:break-all">libimobiledevice/libimobiledevice</h3><p class="txt small">跨平台与 iOS 设备通信的开源协议库。质检环节要自动读设备信息时可以参考。</p><p class="sp"></p><p class="cap">LGPL-2.1 · 最近提交 2026-12-16 · <a href="https://github.com/libimobiledevice/libimobiledevice" rel="noopener">GitHub</a></p></article>
+    </div>
+    <div class="callout reveal">
+      <div>
+        <h3>没有纳入的：抓取型价格追踪</h3>
+        <p>搜索「price tracker」「amazon price tracker」「sold listings」时，靠前的项目大多是爬虫：抓 Amazon、eBay 已售页面再算均值。方法上和本站很像，但做法上要先过平台条款这一关，所以只在这里说明，不给链接。</p>
+      </div>
+      <div class="side"><b>为什么这件事重要</b><br>爬来的成交价没有「平台核实」这一层证据，按本站的口径最多算「成交未证实」。口径松一档，中位数就会偏。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 年薪分层 -->
+<section class="band alt" id="s02" aria-labelledby="h-s02">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">08</span><span>年薪分层 · 全部是推断</span></p>
+      <h2 id="h-s02">不同层级<br>怎么看这件事。</h2>
+      <p class="lede">四档是按年薪层级推的思考方式差别，全部是推断，不是对任何人的调查。层级越高，价格表越从「记一记」变成「定价引擎」，再到「市场基础设施」。</p>
+    </header>
+    <div class="tiers">
+      <article class="tier reveal" style="--lift:0px"><p class="k">年薪档（推断）</p><p class="v">30–80 万</p><dl>
+        <div><dt>怎么看价格</dt><dd>看到便宜就记，按感觉判断贵不贵</dd></div>
+        <div><dt>评估闭环</dt><dd>每周看一次自己关注的几个型号</dd></div>
+        <div><dt>对抗检查</dt><dd>很少问「这个低价是不是坑」</dd></div>
+        <div><dt>目标函数</dt><dd>找到比市价低的单子（推断）</dd></div></dl><span class="sp"></span><span class="pill pill--warn">推断</span></article>
+      <article class="tier reveal" style="--lift:44px;--i:1"><p class="k">年薪档（推断）</p><p class="v">100–300 万</p><dl>
+        <div><dt>怎么看价格</dt><dd>按型号 × 成色分组看中位数和价差</dd></div>
+        <div><dt>评估闭环</dt><dd>每周追加观测，月度复盘成色倍数是否稳定</dd></div>
+        <div><dt>对抗检查</dt><dd>把下架和未证实成交单独拎出来；异常低价逐条人工核</dd></div>
+        <div><dt>目标函数</dt><dd>同成色价格估计误差（推断）</dd></div></dl><span class="sp"></span><span class="pill pill--warn">推断</span></article>
+      <article class="tier reveal" style="--lift:88px;--i:2"><p class="k">年薪档（推断）</p><p class="v">500 万–千万</p><dl>
+        <div><dt>怎么看价格</dt><dd>把价格表当定价引擎：回收报价、质检分级都依赖它</dd></div>
+        <div><dt>评估闭环</dt><dd>按品类建模（成色、电池、配件、版本），季度校准</dd></div>
+        <div><dt>对抗检查</dt><dd>用历史成交回测报价，看高估和低估各亏多少</dd></div>
+        <div><dt>目标函数</dt><dd>回收毛利 × 周转天数（推断）</dd></div></dl><span class="sp"></span><span class="pill pill--warn">推断</span></article>
+      <article class="tier reveal" style="--lift:132px;--i:3"><p class="k">年薪档（推断）</p><p class="v">上亿</p><dl>
+        <div><dt>怎么看价格</dt><dd>把价格当市场基础设施：标准、质检、担保</dd></div>
+        <div><dt>评估闭环</dt><dd>跨平台成交数据合作，年度更新分级标准</dd></div>
+        <div><dt>对抗检查</dt><dd>假设一个平台数据断供、或出现大规模假成交，系统还能不能给出可信区间</dd></div>
+        <div><dt>目标函数</dt><dd>可信成交覆盖率 × 交易量（推断）</dd></div></dl><span class="sp"></span><span class="pill pill--warn">推断</span></article>
+    </div>
+  </div>
+</section>
+
+<!-- 09 100 倍 -->
+<section class="band" id="s06" aria-labelledby="h-s06">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">09</span><span>100 倍分析 · 只分析不扩建</span></p>
+      <h2 id="h-s06">放大 100 倍，<br>会坏在哪。</h2>
+      <p class="lede">十个方向各放大 100 倍，逐个看先坏在哪。</p>
+    </header>
+    <div class="matrix">
+      <article class="cell reveal"><p class="n">×100</p><h3>观测 · 几百 → 几万行</h3><p>浏览器还能算。</p><p class="fix">手贴 CSV 会出错；换成表格文件或 SQLite，并用 Table Schema 在入库前校验。</p></article>
+      <article class="cell reveal" style="--i:1"><p class="n">×100</p><h3>型号 · 100 → 1 万</h3><p>型号库维护变成主要工作。</p><p class="fix">规格组合爆炸，需要按品类定义必填规格字段。</p></article>
+      <article class="cell reveal" style="--i:2"><p class="n">×100</p><h3>平台</h3><p>每个平台的成色叫法不同（99 新、Excellent、A 级）。</p><p class="fix">需要映射表；映射本身要版本化。</p></article>
+      <article class="cell reveal" style="--i:3"><p class="n">×100</p><h3>频率 · 周 → 每小时</h3><p>人工记录不可行。</p><p class="fix">只能用平台允许的数据接口，否则就是违规抓取。</p></article>
+      <article class="cell reveal"><p class="n">×100</p><h3>用户</h3><p>多人同时记录同一挂牌会重复。</p><p class="fix">挂牌 ID 规则必须统一，最好是平台原生编号。</p></article>
+      <article class="cell reveal" style="--i:1"><p class="n">×100</p><h3>成交证据</h3><p>截图会被伪造。</p><p class="fix">只认平台侧的核实信息，截图类一律低可信。</p></article>
+      <article class="cell reveal" style="--i:2"><p class="n">×100</p><h3>异常</h3><p>65% 阈值在新品降价期会误报一大片。</p><p class="fix">要按日期窗口重算中位数。</p></article>
+      <article class="cell reveal" style="--i:3"><p class="n">×100</p><h3>地区</h3><p>跨国比较需要汇率和税费，本站故意不换算。</p><p class="fix">放大后要单独做币种分组。</p></article>
+      <article class="cell reveal"><p class="n">×100</p><h3>商业化</h3><p>拿来给别人估价，错误估价有赔付风险。</p><p class="fix">必须显示样本数和可信度，样本少时拒绝给价。</p></article>
+      <article class="cell reveal" style="--i:1"><p class="n">×100</p><h3>存储</h3><p>历史不能覆盖。</p><p class="fix">要像 dbt snapshot 一样记生效区间；数据量上来后用 duckdb 做分析。</p></article>
+      <article class="cell reveal" style="--i:2"><p class="n">实证</p><h3>平台 ×100 的例子</h3><p>成色叫法各家不同。</p><p class="fix">「全球参考」里 4 家、至少 4 套叫法，这就是映射表要处理的东西。</p></article>
+      <article class="cell reveal" style="--i:3"><p class="n">小结</p><h3>先坏的十有八九是口径</h3><p>本页的总结，不是测试结论。</p><p class="fix">口径不统一，放大多少倍都只是更快地算错。</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 10 风险 -->
+<section class="band alt" id="s07" aria-labelledby="h-s07">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">10</span><span>风险</span></p>
+      <h2 id="h-s07">对照 HMI 主线的<br>20 个风险。</h2>
+      <p class="lede">每个风险配一个处理办法，按「谁来处理」分成四类。归类是本页的编辑整理。</p>
+    </header>
+    <div class="legend reveal" aria-label="处理方式分组"><span><span class="pill pill--info">规则写死</span> 6 个</span><span><span class="pill pill--ok">工具提示或可调</span> 3 个</span><span><span class="pill pill--warn">需要你本人确认</span> 3 个</span><span><span class="pill pill--idle">页面写明或约定</span> 8 个</span></div>
+    <div class="matrix" id="risks">
+      <article class="cell reveal"><p class="n">01</p><h3>偏离主线</h3><p>二手价格追踪和汽车 HMI 无直接关系</p><p class="fix">只作数据方法练习，每周 ≤2 小时（建议值）</p><span class="pill pill--warn who">需要你本人确认</span></article>
+      <article class="cell reveal" style="--i:1"><p class="n">02</p><h3>编造价格</h3><p>对话里的「代表性样本」容易被当成真实数据</p><p class="fix">本站不收录任何价格；演示用虚构型号</p><span class="pill pill--idle who">页面写明或约定</span></article>
+      <article class="cell reveal" style="--i:2"><p class="n">03</p><h3>平台条款</h3><p>很多平台禁止自动抓取</p><p class="fix">只做人工记录，记录前确认条款</p><span class="pill pill--warn who">需要你本人确认</span></article>
+      <article class="cell reveal" style="--i:3"><p class="n">04</p><h3>个人信息</h3><p>挂牌页常有昵称、头像、手机号</p><p class="fix">模板里没有卖家字段；不要记录</p><span class="pill pill--info who">规则写死</span></article>
+      <article class="cell reveal"><p class="n">05</p><h3>规格错配</h3><p>同型号不同存储混在一起</p><p class="fix">规格与型号库不一致的行不进统计</p><span class="pill pill--info who">规则写死</span></article>
+      <article class="cell reveal" style="--i:1"><p class="n">06</p><h3>重复计数</h3><p>同一挂牌多次观测被当作多台</p><p class="fix">按挂牌 ID 取最新一条</p><span class="pill pill--info who">规则写死</span></article>
+      <article class="cell reveal" style="--i:2"><p class="n">07</p><h3>下架误判</h3><p>把下架当成交会高估成交量</p><p class="fix">下架永远不算成交，规则写死在代码里</p><span class="pill pill--info who">规则写死</span></article>
+      <article class="cell reveal" style="--i:3"><p class="n">08</p><h3>假成交</h3><p>截图、聊天记录可伪造</p><p class="fix">只认平台核实或平台已售标记</p><span class="pill pill--info who">规则写死</span></article>
+      <article class="cell reveal"><p class="n">09</p><h3>小样本</h3><p>某成色只有 1–2 条时倍数不可靠</p><p class="fix">工具标出样本数，少于 3 只作参考</p><span class="pill pill--ok who">工具提示或可调</span></article>
+      <article class="cell reveal" style="--i:1"><p class="n">10</p><h3>阈值误报</h3><p>65% 是建议值，换季降价时会误报</p><p class="fix">工具里可调，报告标建议值</p><span class="pill pill--ok who">工具提示或可调</span></article>
+      <article class="cell reveal" style="--i:2"><p class="n">11</p><h3>币种混用</h3><p>USD 与 CNY 混算</p><p class="fix">少数币种的行不进统计并提示</p><span class="pill pill--info who">规则写死</span></article>
+      <article class="cell reveal" style="--i:3"><p class="n">12</p><h3>时间漂移</h3><p>新机发布后旧机整体降价</p><p class="fix">按观测日期窗口看，别跨月混算</p><span class="pill pill--idle who">页面写明或约定</span></article>
+      <article class="cell reveal"><p class="n">13</p><h3>型号库错误</h3><p>整理时规格组合可能写错</p><p class="fix">页面写明请对照官方参数核对</p><span class="pill pill--warn who">需要你本人确认</span></article>
+      <article class="cell reveal" style="--i:1"><p class="n">14</p><h3>工具当估价器</h3><p>有人直接用中位数报价</p><p class="fix">页面写明只作参考，显示样本数和可信度</p><span class="pill pill--idle who">页面写明或约定</span></article>
+      <article class="cell reveal" style="--i:2"><p class="n">15</p><h3>迁移误用</h3><p>把价格可信度规则直接套到座舱数据</p><p class="fix">只迁移「状态要显式显示」这一方法</p><span class="pill pill--idle who">页面写明或约定</span></article>
+      <article class="cell reveal" style="--i:3"><p class="n">16</p><h3>许可证</h3><p>open-prices 是 AGPL</p><p class="fix">只借思路（价格要附证据），不复制代码</p><span class="pill pill--idle who">页面写明或约定</span></article>
+      <article class="cell reveal"><p class="n">17</p><h3>浏览器存储</h3><p>清缓存会丢数据</p><p class="fix">提供导出 CSV，提醒定期导出</p><span class="pill pill--ok who">工具提示或可调</span></article>
+      <article class="cell reveal" style="--i:1"><p class="n">18</p><h3>CSV 格式</h3><p>表格软件导出带 BOM 或分号分隔</p><p class="fix">解析器去 BOM，支持逗号和 Tab；分号不支持并会提示缺列</p><span class="pill pill--info who">规则写死</span></article>
+      <article class="cell reveal" style="--i:2"><p class="n">19</p><h3>维护负担</h3><p>停更后数据迅速过期</p><p class="fix">每行有观测日期，界面按日期看</p><span class="pill pill--idle who">页面写明或约定</span></article>
+      <article class="cell reveal" style="--i:3"><p class="n">20</p><h3>作品集占比</h3><p>这个案例对 HMI 岗位说服力有限</p><p class="fix">作品集里最多一页，讲状态显示方法</p><span class="pill pill--idle who">页面写明或约定</span></article>
+    </div>
+  </div>
+</section>
+
+<!-- 11 思维模型 -->
+<section class="band" id="s08" aria-labelledby="h-s08">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">11</span><span>思维模型</span></p>
+      <h2 id="h-s08">20 个模型，<br>外加 3 个。</h2>
+      <p class="lede">每个模型配一句在本站怎么用。前 3 个最常被用到。</p>
+    </header>
+    <div class="grid23">
+      <article class="chipcard reveal"><p class="n">01</p><h3>中位数与分位数</h3><p>偏态价格用中位数和 P25–P75</p></article>
+      <article class="chipcard reveal" style="--i:1"><p class="n">02</p><h3>对照组</h3><p>同型号同成色才可比</p></article>
+      <article class="chipcard reveal" style="--i:2"><p class="n">03</p><h3>享乐定价（hedonic）</h3><p>价格 = 各属性贡献之和，用来拆成色、电池、配件</p></article>
+      <article class="chipcard reveal" style="--i:3"><p class="n">04</p><h3>幸存者偏差</h3><p>还挂着的多是没卖掉的，挂牌价偏高</p></article>
+      <article class="chipcard reveal"><p class="n">05</p><h3>证据等级</h3><p>平台核实 &gt; 质检挂牌 &gt; 个人挂牌 &gt; 下架/不明</p></article>
+      <article class="chipcard reveal" style="--i:1"><p class="n">06</p><h3>缓慢变化维度（SCD2）</h3><p>历史不覆盖，记生效区间</p></article>
+      <article class="chipcard reveal" style="--i:2"><p class="n">07</p><h3>基准率</h3><p>先看这个型号平常的价差，再判断异常</p></article>
+      <article class="chipcard reveal" style="--i:3"><p class="n">08</p><h3>锚定效应</h3><p>卖家常按首价小幅降价，首价影响成交</p></article>
+      <article class="chipcard reveal"><p class="n">09</p><h3>柠檬市场</h3><p>信息不对称让好货退出，质检能部分解决</p></article>
+      <article class="chipcard reveal" style="--i:1"><p class="n">10</p><h3>截尾数据</h3><p>下架的挂牌不知道结局，不能当成交</p></article>
+      <article class="chipcard reveal" style="--i:2"><p class="n">11</p><h3>均值回归</h3><p>极端低价多半会被撤下或证明有问题</p></article>
+      <article class="chipcard reveal" style="--i:3"><p class="n">12</p><h3>信号成本</h3><p>质检报告、官方保修是有成本的信号</p></article>
+      <article class="chipcard reveal"><p class="n">13</p><h3>长尾</h3><p>少数型号贡献大部分观测</p></article>
+      <article class="chipcard reveal" style="--i:1"><p class="n">14</p><h3>机会成本</h3><p>时间花在这里就没花在 HMI 作品集上</p></article>
+      <article class="chipcard reveal" style="--i:2"><p class="n">15</p><h3>最小可行数据</h3><p>6 列就能开始</p></article>
+      <article class="chipcard reveal" style="--i:3"><p class="n">16</p><h3>可逆性</h3><p>只追加不覆盖，错了能回滚</p></article>
+      <article class="chipcard reveal"><p class="n">17</p><h3>反事实</h3><p>这台如果没瑕疵会卖多少</p></article>
+      <article class="chipcard reveal" style="--i:1"><p class="n">18</p><h3>帕累托</h3><p>成色和存储解释大部分价差</p></article>
+      <article class="chipcard reveal" style="--i:2"><p class="n">19</p><h3>冗余校验</h3><p>同一指标两套实现对照（JS vs duckdb）</p></article>
+      <article class="chipcard reveal" style="--i:3"><p class="n">20</p><h3>第二序效应</h3><p>公开低价榜会吸引假单</p></article>
+      <article class="chipcard reveal"><p class="n">+1</p><h3>Table Schema</h3><p>列名、类型、枚举写成 schema，用 frictionless 校验</p></article>
+      <article class="chipcard reveal" style="--i:1"><p class="n">+2</p><h3>quantile_cont</h3><p>线性插值分位数，JS 与 duckdb 用同一定义</p></article>
+      <article class="chipcard reveal" style="--i:2"><p class="n">+3</p><h3>证据字段（proof）</h3><p>借 open-prices 的思路：每个价格都带证据类型</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 12 去味记录 -->
+<section class="band alt" id="s09" aria-labelledby="h-s09">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">12</span><span>去 AI 味 · 每轮修一个真问题</span></p>
+      <h2 id="h-s09">每一轮，<br>修一个真问题。</h2>
+      <p class="lede">R1–R5 是初版的五轮；R6 起是这次改成发布会式版面的过程。每一条都是看截图或跑测试发现的，不是凭感觉改。</p>
+    </header>
+    <div class="tl" id="rounds">
+      <article class="reveal"><div><p class="r">R1</p><time>2026-12-17 15:51</time></div><div class="steps4"><div><p class="lbl">问题</p>手机上挂牌轨迹表一个字一行</div><div><p class="lbl">怎么发现</p>看 05-mobile-card 截图：价签卡片里的轨迹表在 390px 宽下把「95新」拆成两行，每行高度过百像素</div><div><p class="lbl">怎么改</p>轨迹表单元格不折行，表格在卡片内横向滚动；t5 加一条行高检查</div><div><p class="lbl">怎么验证</p>重跑 t5：手机行高 &lt; 40px，整页无横向溢出</div></div></article>
+      <article class="reveal"><div><p class="r">R2</p><time>2026-12-17 15:52</time></div><div class="steps4"><div><p class="lbl">问题</p>文件按钮显示英文 Choose File</div><div><p class="lbl">怎么发现</p>看 02-tool 截图：原生文件输入框的按钮文字跟随浏览器语言，中文页面里出现英文</div><div><p class="lbl">怎么改</p>改成中文的虚线按钮（label 包住透明的 input，键盘焦点照常），选中后显示文件名</div><div><p class="lbl">怎么验证</p>t5「选 CSV 文件也能算，并显示文件名」通过；axe 0 项违规</div></div></article>
+      <article class="reveal"><div><p class="r">R3</p><time>2026-12-17 15:52</time></div><div class="steps4"><div><p class="lbl">问题</p>没有成交时「暂无」用大号绿色，像一个价格</div><div><p class="lbl">怎么发现</p>看 02-tool 截图：演示本 B、演示掌机 C 的可核实成交栏是 30px 绿色「暂无」，扫一眼会以为有数</div><div><p class="lbl">怎么改</p>无成交时改成灰色小字「暂无可核实成交」</div><div><p class="lbl">怎么验证</p>t5 检查 D02 卡片文案；截图确认</div></div></article>
+      <article class="reveal"><div><p class="r">R4</p><time>2026-12-17 15:53</time></div><div class="steps4"><div><p class="lbl">问题</p>输入有错时，上一次的价签还留在页面上</div><div><p class="lbl">怎么发现</p>排查 t5「选 CSV 文件」一条失败时（那次失败本身是测试脚本选择器写错）手动走了一遍：贴入一行写错成色的数据后，提示了错误，但下面仍显示上一次的 3 张价签，看起来像是新结果</div><div><p class="lbl">怎么改</p>没有可计算的行时清空结果区并说明原因，导出按钮同时禁用</div><div><p class="lbl">怎么验证</p>t5 改为同时检查「报错 + 旧价签被清掉」，26/26 通过</div></div></article>
+      <article class="reveal"><div><p class="r">R5</p><time>2026-12-17 15:53</time></div><div class="steps4"><div><p class="lbl">问题</p>封面两处不实在：价签左边悬空的灰条，和「0 编造的价格」这种口号式数字</div><div><p class="lbl">怎么发现</p>看 01-top、04-mobile 截图：模拟挂钩的伪元素悬在价签外，像渲染错误；四个封面数字里只有这一个不是统计</div><div><p class="lbl">怎么改</p>删掉伪元素；数字换成「19 观测表字段」，不编造价格的说明放到页脚和验证节</div><div><p class="lbl">怎么验证</p>重新截图确认；封面四个数字都能在页面里找到出处</div></div></article>
+      <article class="reveal"><div><p class="r">R6</p><time>2026-12-18 00:05</time></div><div class="steps4"><div><p class="lbl">问题</p>手机上整页横向溢出 127px</div><div><p class="lbl">怎么发现</p>用 overflow.mjs 在 390px 视口下列出超出右边界的元素：设计榜里 bootstrap-vue/bootstrap-vue、callstack/react-native-paper 等长仓库名不换行，把单栏网格撑宽</div><div><p class="lbl">怎么改</p>给 .two > * 和 .dsli 加 min-width: 0，仓库名允许换行（不再用省略号截断）</div><div><p class="lbl">怎么验证</p>重跑：桌面与手机横向溢出均为 0px</div></div></article>
+      <article class="reveal"><div><p class="r">R7</p><time>2026-12-18 00:20</time></div><div class="steps4"><div><p class="lbl">问题</p>首屏深色价签格是白底，散点几乎看不见；标题第二行折出孤字</div><div><p class="lbl">怎么发现</p>看 desk-top 截图：.tile.dk 只切了变量没切背景色，白点画在白底上只剩一个红点；标题「没证据的成交也不算。」折出「算。」孤行</div><div><p class="lbl">怎么改</p>补 .tile.dk 的背景与阴影；标题每行一个 .l 块独立平衡，字号收到 clamp(38px, 3.9vw, 54px)</div><div><p class="lbl">怎么验证</p>重截图：价签格深底白点、红点清楚；标题两行各占一行</div></div></article>
+      <article class="reveal"><div><p class="r">R8</p><time>2026-12-18 00:35</time></div><div class="steps4"><div><p class="lbl">问题</p>入场后的格子全部多出 18px 内边距，可信度条高度变成 0</div><div><p class="lbl">怎么发现</p>截图里可信度条只剩灰底；探针显示子段高度 0。列出匹配的 CSS 规则发现折叠面板内容类 .in{padding:0 18px 18px} 与入场完成状态类 .in 撞名</div><div><p class="lbl">怎么改</p>折叠面板内容类改名 .db；bento 行高从固定 var(--row) 改为 minmax(var(--row), auto)，内容多时格子可以长高；文字格去掉 r2</div><div><p class="lbl">怎么验证</p>t5 与截图：可信度条彩色分段出现、文字不再截断</div></div></article>
+      <article class="reveal"><div><p class="r">R9</p><time>2026-12-18 00:50</time></div><div class="steps4"><div><p class="lbl">问题</p>仓库榜 4 个统计格挤成一列；价签卡底部说明条变黑底；价签卡只排一列</div><div><p class="lbl">怎么发现</p>看 desk-s03、desk-tool 截图：4 个统计格漏了列宽类名、各占整行；卡片底部的 .foot 命中了页脚 .foot 的深色背景；#out 的 auto-fill 最小 520px 在内容宽里只放得下一列</div><div><p class="lbl">怎么改</p>补上 c3；卡片说明改类名 .tc-foot；#out 最小列宽 520 改 500</div><div><p class="lbl">怎么验证</p>重截图：4 格一行，3 张价签卡两列排布</div></div></article>
+      <article class="reveal"><div><p class="r">R10</p><time>2026-12-18 01:10</time></div><div class="steps4"><div><p class="lbl">问题</p>三处小字对比度不达标</div><div><p class="lbl">怎么发现</p>跑 t5 的 axe：12–13px 的 #86868b 浅灰 3.6:1、深色版块白卡里的链接 #2997ff 3.0:1、绿色标签文字 4.4:1</div><div><p class="lbl">怎么改</p>小字统一用 #6e6e73（5.0:1），浅灰只留给超大标题和装饰；白卡内链接用浅色主题链接色；绿色文字压深到 #146a2f</div><div><p class="lbl">怎么验证</p>t5 31/31 通过，axe WCAG 2.1 AA 0 项违规</div></div></article>
+      <article class="reveal"><div><p class="r">R11</p><time>2026-12-18 01:30</time></div><div class="steps4"><div><p class="lbl">问题</p>口径开关的复选框只有 1×1px，整行点不到</div><div><p class="lbl">怎么发现</p>t5 跑 check 超时，报 span.tr intercepts pointer events</div><div><p class="lbl">怎么改</p>输入框改为透明覆盖整个 label（inset: 0），整行可点，键盘焦点环仍然落在开关上</div><div><p class="lbl">怎么验证</p>t5 口径开关检查通过：2,175 → 2,300 → 2,340，可复原</div></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- 13 设计参考 -->
+<section class="band" id="design" aria-labelledby="h-design">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">13</span><span>设计参考 · GitHub Top 50</span></p>
+      <h2 id="h-design">参考了什么，<br>没做什么。</h2>
+      <p class="lede">按 star 排序取前 50 个设计系统与组件库：入选 UI 组件库、设计系统和图标库，排除框架、工具链、awesome 清单和已归档项目。star 只代表关注度，不代表设计质量。</p>
+    </header>
+    <div class="bento" style="--row:auto">
+      <article class="tile c3 reveal"><p class="k">入选</p><p class="v">50<small>个</small></p><p class="cap">GitHub API 查询于 <span id="ds-date">2026-12-17</span>。</p></article>
+      <article class="tile c3 reveal" style="--i:1"><p class="k">关注度第一</p><p class="v" style="font-size:34px">shadcn-ui/ui</p><p class="cap" id="ds-top">130,869 ★ · MIT</p></article>
+      <article class="tile c3 reveal" style="--i:2"><p class="k">本站的外部请求</p><p class="v">0<small>个</small></p><p class="cap">不加载 CDN、统计脚本或第三方字体。t5 会检查。</p></article>
+      <article class="tile c3 reveal" style="--i:3"><p class="k">动效曲线出处</p><p class="v" style="font-size:30px">IBM Carbon</p><p class="cap">packages/motion/src/tokens.ts 里的三条曲线，原样照用。</p></article>
+    </div>
+
+    <div class="two" style="align-items:start">
+      <div class="reveal">
+        <p class="sub" style="margin-top:0">Top 50 设计系统</p>
+        <ol class="ds" id="ds" aria-label="GitHub 上 star 最多的 50 个设计系统与组件库"></ol>
+        <noscript><p class="small">前 50 名的完整列表在 <a href="data/design-systems.js">data/design-systems.js</a>；重新抓取：<code>tools/fetch-design-systems.sh</code>。</p></noscript>
+      </div>
+      <div class="reveal" style="--i:1">
+        <p class="sub" style="margin-top:0">本站采用的做法</p>
+        <div class="tw" tabindex="0" role="region" aria-label="本站采用的设计做法">
+          <table>
+            <thead><tr><th>做法</th><th>在本站的值</th><th>出处</th></tr></thead>
+            <tbody>
+              <tr><td><b>语义变量分层</b></td><td>原始色 → 语义色（--ink、--line、--ok…）→ 组件；深浅两套用同一个 .dk 切换</td><td>shadcn/ui、Radix Themes 的 CSS 变量做法</td></tr>
+              <tr><td><b>4pt 间距基准</b></td><td>4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96</td><td>Material、Fluent、Ant Design 的共同栅格</td></tr>
+              <tr><td><b>发丝线代替边框</b></td><td>1px，黑色 8% 透明</td><td>Apple、GitHub Primer 的列表分隔</td></tr>
+              <tr><td><b>等宽数字</b></td><td>font-variant-numeric: tabular-nums，全站默认</td><td>IBM Carbon、Primer 在数据表里的做法</td></tr>
+              <tr><td><b>动效只动 transform / opacity</b></td><td>四档时长：120 / 200 / 320 / 560ms</td><td>Carbon 把时长分成 fast / moderate / slow 的思路</td></tr>
+              <tr><td><b>缓动曲线三条</b></td><td>入场 cubic-bezier(0,0,.38,.9) · 标准 (.2,0,.38,.9) · 退场 (.2,0,1,.9)</td><td>Carbon packages/motion/src/tokens.ts（productive 模式）</td></tr>
+              <tr><td><b>尊重「减少动态效果」</b></td><td>prefers-reduced-motion 下关掉位移，只留淡入</td><td>WCAG 2.3.3</td></tr>
+              <tr><td><b>键盘焦点环</b></td><td>3px 蓝色描边 + 3px 偏移，只在 :focus-visible 出现</td><td>WCAG 2.4.7；Radix、GOV.UK 都用 outline</td></tr>
+              <tr><td><b>触控目标 ≥ 44×44</b></td><td>按钮、开关、选项卡的最小尺寸</td><td>Apple 人机界面指南</td></tr>
+              <tr><td><b>原生折叠面板</b></td><td>&lt;details&gt; / &lt;summary&gt;，先保证键盘和读屏，再加样式</td><td>Headless UI、Radix Collapsible 的无样式思路</td></tr>
+              <tr><td><b>颜色不只靠颜色</b></td><td>语义色只给圆点和图形；文字用深色变体并配文字标签</td><td>WCAG 1.4.1、1.4.3（绿底白字对比度不够）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sub">没有采用的</p>
+        <ul class="ticks">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span><b>紫色渐变和发光</b>。本站只有黑、白、灰和一个苹果蓝，语义色只出现在该出现的地方。</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span><b>满屏上浮入场加回弹</b>。入场地块只位移 16px、每块错开 55ms，没有过冲。</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span><b>数字滚动</b>。数字直接出现，改动时只做交叉淡入。</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span><b>表情符号当图标</b>。图标是一套 24 网格、2px 描边的线稿，设备也是。</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span><b>三栏等宽的功能卡</b>。格子按内容的重要性分宽窄，宽的放图，窄的放一个数。</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span><b>没有出处的口号式数字</b>。首屏每个数字都来自构造示例，可以在工具里重算。</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 验证（固定在最后） -->
+<section class="band alt" id="verify" aria-labelledby="h-verify">
+  <div class="wrap">
+    <header class="s-head reveal">
+      <p class="eyebrow"><span class="num">14</span><span>验证 · 只放在这里</span></p>
+      <h2 id="h-verify">验证结果。</h2>
+      <p class="lede">下面每项都是实际跑出来的结果，记录文件在仓库的 trials/ 目录里。跑完这一版页面之后才更新这里的数字。</p>
+    </header>
+    <div class="checks">
+      <article class="check reveal"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t1 核心算法单元测试（node）</h3><p><b>20 / 20 通过</b> · <code>trials/t1_result.json</code></p></div></article>
+      <article class="check reveal" style="--i:1"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t3 JS 与 duckdb 分位数</h3><p><b>24 / 24 一致</b> · <code>trials/t3_py.json</code></p></div></article>
+      <article class="check reveal" style="--i:2"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t3 frictionless 校验</h3><p><b>模板、示例通过；错误样本报 10 个错误</b> · <code>trials/t3_py.json</code></p></div></article>
+      <article class="check reveal"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t5 页面与工具（本地，Chrome）</h3><p><b>31 / 31 通过</b> · <code>trials/t5_result.json</code></p></div></article>
+      <article class="check reveal" style="--i:1"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t5 页面与工具（线上地址）</h3><p><b>{{T5_LIVE}}</b> · <code>trials/t5_live_result.json</code></p></div></article>
+      <article class="check reveal" style="--i:2"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>curl -I 线上文件</h3><p><b>{{HEAD}}</b> · <code>trials/head_check.txt</code></p></div></article>
+      <article class="check reveal"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>axe 无障碍（WCAG 2.1 AA）</h3><p><b>0 项违规</b>，包含在 t5 里</p></div></article>
+      <article class="check reveal" style="--i:1"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>外部请求与脚本报错</h3><p><b>0 个外部请求，0 个 JS 报错</b>，包含在 t5 里</p></div></article>
+      <article class="check reveal" style="--i:2"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>数据来源</h3><p><b>型号库 100 个（不含价格）；演示数据为虚构型号</b> · <code>data/products.json · data/demo-observations.csv</code></p></div></article>
+    </div>
+
+    <div class="callout reveal">
+      <div>
+        <h3>需要你本人确认</h3>
+        <ul class="ticks">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>对话里提到的 xlsx 附件如果你还有原文件，是否要提供给我核对（导出里没有这个文件）</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>100 个型号的规格组合是否要按你的关注点调整（例如只保留手机和相机）</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>是否在某个平台开始人工记录；需要你本人确认该平台条款允许这样记录</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>异常低价线用 65% 是否合适（建议值，可在工具里改）</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>这个方向只当数据方法练习，是否同意每周投入上限</span></li>
+        </ul>
+      </div>
+      <div class="side"><b>来源标注</b><br>对话中的说法均标注「来源：用户 Grok 对话，未独立核验」。<br><br><b>图片</b><br>这一版的设备图和图标是手绘矢量示意。初版的 2 张配图为 AI 生成，已不再使用。<br><br><b>仓库数据</b><br>查询于 2026-12-17 15:23（上海时间）；相关项目与设计系统的元数据为 2026-12-17 GitHub API 实时结果。</div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="#top"><span class="logo" style="background:#f5f5f7;color:#1d1d1f"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg></span><span>二手数码价签台</span></a>
+        <p>对话 16「二手数码商品价格追踪数据库」。代码 MIT。本站不含任何真实价格；演示数据是虚构型号和编造数字。</p>
+      </div>
+      <div>
+        <h4>文件</h4>
+        <ul>
+          <li><a href="report.md">report.md · 报告全文</a></li>
+          <li><a href="data/observations.schema.json">observations.schema.json</a></li>
+          <li><a href="data/observations-template.csv">观测表空模板（CSV）</a></li>
+          <li><a href="data/products.json">products.json · 型号库</a></li>
+          <li><a href="data/design-systems.js">design-systems.js · 设计系统数据</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>源码与重新抓取</h4>
+        <ul>
+          <li><a href="https://github.com/wulinjun007/chat-16-used-gadget-prices" rel="noopener">GitHub 仓库</a></li>
+          <li><code>tools/fetch-design-systems.sh</code></li>
+          <li><code>tools/fetch-related-repos.sh</code></li>
+          <li><a href="media/fonts/Inter-LICENSE.txt">Inter 字体许可（OFL 1.1）</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="legal"><span>下架不算成交，没证据的成交也不算。</span><span>对话中的说法：来源：用户 Grok 对话，未独立核验</span></div>
+  </div>
+</footer>
+
+<script src="lib/price.js"></script>
+<script src="data/products.js"></script>
+<script src="data/design-systems.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
