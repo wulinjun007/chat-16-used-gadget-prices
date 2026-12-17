@@ -1,0 +1,133 @@
+{
+ "base": "http://127.0.0.1:47116/",
+ "at": "2026-12-17T07:51:11.093Z",
+ "passed": 25,
+ "total": 25,
+ "checks": [
+  {
+   "name": "构造示例出 3 张价签",
+   "ok": true,
+   "detail": "3"
+  },
+  {
+   "name": "D01：在售中位数 ¥2,380，可核实成交 ¥2,175",
+   "ok": true,
+   "detail": "D01演示 演示机 A（虚构） · 128GB在售挂牌中位数¥2,380P25–P75：¥2,000 – ¥2,525　n=15可核实成交¥2,175n=2　下"
+  },
+  {
+   "name": "D01：写明下架 1 个不算成交、成交未证实 1 个",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "D01：L15 被标异常低价",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "D01：规格不符的行写明未进统计",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "D02：USD 行写明币种不一致",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "成色阶梯 5 档，95 新为 ×1.00",
+   "ok": true,
+   "detail": "99新×1.11¥2,700 · n=3 | 95新×1.00¥2,435 · n=6 | 90新×0.88¥2,150 · n=3 | 85新×0.77¥1,875 · n=2 | 有瑕疵×0.62¥1,500 · n=1"
+  },
+  {
+   "name": "异常低价线改 60% 后结果重算",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "导出带标记 CSV：表头 + 39 行，含可信度列",
+   "ok": true,
+   "detail": "observations-flagged.csv"
+  },
+  {
+   "name": "下载空模板只有表头",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "刷新后数据仍在（只存本机）",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "成色写错时提示行号",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "选 CSV 文件也能算",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "清空后回到空状态",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "型号库显示 100 个",
+   "ok": true,
+   "detail": "100"
+  },
+  {
+   "name": "筛选相机剩 10 个",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "搜索 switch（不分大小写）找到 3 个",
+   "ok": true,
+   "detail": "3"
+  },
+  {
+   "name": "验证只在最后一节 #verify",
+   "ok": true,
+   "detail": "s01,s02,s03,s04,tool,s06,s07,s08,s09,verify"
+  },
+  {
+   "name": "页面标注「AI 生成」和「来源：用户 Grok 对话，未独立核验」",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "全部图片加载成功",
+   "ok": true,
+   "detail": "21 张"
+  },
+  {
+   "name": "axe（WCAG 2.1 AA）0 项违规",
+   "ok": true,
+   "detail": "通过 32 条规则"
+  },
+  {
+   "name": "没有 JS 报错",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "不请求外部资源",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "没有 4xx/5xx",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "手机宽 390px 无横向溢出（含价签结果）",
+   "ok": true,
+   "detail": "0px"
+  }
+ ]
+}

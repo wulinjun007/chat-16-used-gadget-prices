@@ -1,0 +1,373 @@
+{
+ "versions": {
+  "frictionless": "5.21.0",
+  "duckdb": "2.0.1",
+  "statsmodels": "0.15.0"
+ },
+ "frictionless": {
+  "template": {
+   "valid": true,
+   "rows": null,
+   "errors": []
+  },
+  "demo": {
+   "valid": true,
+   "rows": 39,
+   "errors": []
+  },
+  "bad": {
+   "valid": false,
+   "rows": 4,
+   "errors": [
+    {
+     "type": "constraint-error",
+     "row": 2,
+     "field": "成色"
+    },
+    {
+     "type": "type-error",
+     "row": 3,
+     "field": "观测日期"
+    },
+    {
+     "type": "constraint-error",
+     "row": 4,
+     "field": "状态"
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "产品ID"
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "电池"
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "价格"
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "币种"
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "成交证据"
+    },
+    {
+     "type": "unique-error",
+     "row": 5,
+     "field": "观测ID"
+    },
+    {
+     "type": "primary-key",
+     "row": 5,
+     "field": null
+    }
+   ]
+  }
+ },
+ "duckdb": {
+  "ask": [
+   {
+    "pid": "D01",
+    "n": 15,
+    "p25": 2000.0,
+    "median": 2380.0,
+    "p75": 2525.0
+   },
+   {
+    "pid": "D02",
+    "n": 7,
+    "p25": 4750.0,
+    "median": 5100.0,
+    "p75": 5275.0
+   },
+   {
+    "pid": "D03",
+    "n": 6,
+    "p25": 2737.5,
+    "median": 2875.0,
+    "p75": 2937.5
+   }
+  ],
+  "ladder": [
+   {
+    "pid": "D01",
+    "grade": "85新",
+    "n": 2,
+    "median": 1875.0
+   },
+   {
+    "pid": "D01",
+    "grade": "90新",
+    "n": 3,
+    "median": 2150.0
+   },
+   {
+    "pid": "D01",
+    "grade": "95新",
+    "n": 6,
+    "median": 2435.0
+   },
+   {
+    "pid": "D01",
+    "grade": "99新",
+    "n": 3,
+    "median": 2700.0
+   },
+   {
+    "pid": "D01",
+    "grade": "有瑕疵",
+    "n": 1,
+    "median": 1500.0
+   },
+   {
+    "pid": "D02",
+    "grade": "90新",
+    "n": 3,
+    "median": 4700.0
+   },
+   {
+    "pid": "D02",
+    "grade": "95新",
+    "n": 3,
+    "median": 5200.0
+   },
+   {
+    "pid": "D02",
+    "grade": "99新",
+    "n": 1,
+    "median": 5800.0
+   },
+   {
+    "pid": "D03",
+    "grade": "90新",
+    "n": 1,
+    "median": 2600.0
+   },
+   {
+    "pid": "D03",
+    "grade": "95新",
+    "n": 4,
+    "median": 2875.0
+   },
+   {
+    "pid": "D03",
+    "grade": "99新",
+    "n": 1,
+    "median": 3100.0
+   }
+  ],
+  "sold": [
+   {
+    "pid": "D01",
+    "n": 2,
+    "median": 2175.0
+   }
+  ]
+ },
+ "compare": [
+  {
+   "pid": "D01",
+   "what": "在售 n",
+   "duckdb": 15,
+   "js": 15,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "在售 p25",
+   "duckdb": 2000.0,
+   "js": 2000,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "在售 median",
+   "duckdb": 2380.0,
+   "js": 2380,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "在售 p75",
+   "duckdb": 2525.0,
+   "js": 2525,
+   "same": true
+  },
+  {
+   "pid": "D02",
+   "what": "在售 n",
+   "duckdb": 7,
+   "js": 7,
+   "same": true
+  },
+  {
+   "pid": "D02",
+   "what": "在售 p25",
+   "duckdb": 4750.0,
+   "js": 4750,
+   "same": true
+  },
+  {
+   "pid": "D02",
+   "what": "在售 median",
+   "duckdb": 5100.0,
+   "js": 5100,
+   "same": true
+  },
+  {
+   "pid": "D02",
+   "what": "在售 p75",
+   "duckdb": 5275.0,
+   "js": 5275,
+   "same": true
+  },
+  {
+   "pid": "D03",
+   "what": "在售 n",
+   "duckdb": 6,
+   "js": 6,
+   "same": true
+  },
+  {
+   "pid": "D03",
+   "what": "在售 p25",
+   "duckdb": 2737.5,
+   "js": 2737.5,
+   "same": true
+  },
+  {
+   "pid": "D03",
+   "what": "在售 median",
+   "duckdb": 2875.0,
+   "js": 2875,
+   "same": true
+  },
+  {
+   "pid": "D03",
+   "what": "在售 p75",
+   "duckdb": 2937.5,
+   "js": 2937.5,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "85新 中位数",
+   "duckdb": 1875.0,
+   "js": 1875,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "90新 中位数",
+   "duckdb": 2150.0,
+   "js": 2150,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "95新 中位数",
+   "duckdb": 2435.0,
+   "js": 2435,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "99新 中位数",
+   "duckdb": 2700.0,
+   "js": 2700,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "有瑕疵 中位数",
+   "duckdb": 1500.0,
+   "js": 1500,
+   "same": true
+  },
+  {
+   "pid": "D02",
+   "what": "90新 中位数",
+   "duckdb": 4700.0,
+   "js": 4700,
+   "same": true
+  },
+  {
+   "pid": "D02",
+   "what": "95新 中位数",
+   "duckdb": 5200.0,
+   "js": 5200,
+   "same": true
+  },
+  {
+   "pid": "D02",
+   "what": "99新 中位数",
+   "duckdb": 5800.0,
+   "js": 5800,
+   "same": true
+  },
+  {
+   "pid": "D03",
+   "what": "90新 中位数",
+   "duckdb": 2600.0,
+   "js": 2600,
+   "same": true
+  },
+  {
+   "pid": "D03",
+   "what": "95新 中位数",
+   "duckdb": 2875.0,
+   "js": 2875,
+   "same": true
+  },
+  {
+   "pid": "D03",
+   "what": "99新 中位数",
+   "duckdb": 3100.0,
+   "js": 3100,
+   "same": true
+  },
+  {
+   "pid": "D01",
+   "what": "可核实成交中位数",
+   "duckdb": 2175.0,
+   "js": 2175,
+   "same": true
+  }
+ ],
+ "compareSame": 24,
+ "compareTotal": 24,
+ "ols": [
+  {
+   "formula": "lp ~ C(grade, Treatment('95新'))",
+   "n": 15,
+   "r2": 0.489,
+   "gradeMultipliers": {
+    "85新": 0.848,
+    "90新": 0.972,
+    "99新": 1.225,
+    "有瑕疵": 0.678
+   },
+   "full": null
+  },
+  {
+   "formula": "lp ~ C(grade, Treatment('95新')) + full",
+   "n": 15,
+   "r2": 0.788,
+   "gradeMultipliers": {
+    "85新": 0.965,
+    "90新": 0.911,
+    "99新": 1.148,
+    "有瑕疵": 0.636
+   },
+   "full": 1.475
+  }
+ ]
+}

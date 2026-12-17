@@ -1,0 +1,737 @@
+{
+ "note": "本站整理的型号与受控规格，不含价格；规格请对照官方参数核对",
+ "factors": {
+  "手机": "成色（屏幕/边框）、电池健康、存储、版本（国行/海外/有锁）、维修史（换屏/换电池）、配件",
+  "平板": "成色、电池循环、存储、WLAN/蜂窝、配件（笔/键盘）",
+  "笔记本": "成色、电池循环、内存/硬盘、键盘与屏幕瑕疵、保修剩余、充电器",
+  "相机": "快门次数、传感器与卡口状况、成色、配件（电池/充电器）、保修",
+  "游戏机": "成色、手柄漂移、版本（日版/港版/国行）、是否破解、配件与包装",
+  "耳机穿戴": "电池续航、成色、配件、是否单耳更换、序列号可查",
+  "其它": "成色、电池、配件完整度、激活/绑定状态"
+ },
+ "products": [
+  {
+   "id": "P001",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 11",
+   "spec": "128GB"
+  },
+  {
+   "id": "P002",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 12 mini",
+   "spec": "128GB"
+  },
+  {
+   "id": "P003",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 12",
+   "spec": "128GB"
+  },
+  {
+   "id": "P004",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 13",
+   "spec": "128GB"
+  },
+  {
+   "id": "P005",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 13 Pro",
+   "spec": "256GB"
+  },
+  {
+   "id": "P006",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 14",
+   "spec": "128GB"
+  },
+  {
+   "id": "P007",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 14 Pro",
+   "spec": "256GB"
+  },
+  {
+   "id": "P008",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 14 Pro Max",
+   "spec": "256GB"
+  },
+  {
+   "id": "P009",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 15",
+   "spec": "128GB"
+  },
+  {
+   "id": "P010",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 15 Plus",
+   "spec": "128GB"
+  },
+  {
+   "id": "P011",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 15 Pro",
+   "spec": "256GB"
+  },
+  {
+   "id": "P012",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 15 Pro Max",
+   "spec": "256GB"
+  },
+  {
+   "id": "P013",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 16",
+   "spec": "128GB"
+  },
+  {
+   "id": "P014",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 16 Pro",
+   "spec": "256GB"
+  },
+  {
+   "id": "P015",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone 16 Pro Max",
+   "spec": "256GB"
+  },
+  {
+   "id": "P016",
+   "cat": "手机",
+   "brand": "Apple",
+   "model": "iPhone SE（第 3 代）",
+   "spec": "64GB"
+  },
+  {
+   "id": "P017",
+   "cat": "手机",
+   "brand": "Samsung",
+   "model": "Galaxy S23",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P018",
+   "cat": "手机",
+   "brand": "Samsung",
+   "model": "Galaxy S23 Ultra",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P019",
+   "cat": "手机",
+   "brand": "Samsung",
+   "model": "Galaxy S24",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P020",
+   "cat": "手机",
+   "brand": "Samsung",
+   "model": "Galaxy S24 Ultra",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P021",
+   "cat": "手机",
+   "brand": "Samsung",
+   "model": "Galaxy Z Flip5",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P022",
+   "cat": "手机",
+   "brand": "Samsung",
+   "model": "Galaxy Z Fold5",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P023",
+   "cat": "手机",
+   "brand": "Samsung",
+   "model": "Galaxy A54",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P024",
+   "cat": "手机",
+   "brand": "Google",
+   "model": "Pixel 7",
+   "spec": "128GB"
+  },
+  {
+   "id": "P025",
+   "cat": "手机",
+   "brand": "Google",
+   "model": "Pixel 7 Pro",
+   "spec": "128GB"
+  },
+  {
+   "id": "P026",
+   "cat": "手机",
+   "brand": "Google",
+   "model": "Pixel 8",
+   "spec": "128GB"
+  },
+  {
+   "id": "P027",
+   "cat": "手机",
+   "brand": "Google",
+   "model": "Pixel 8 Pro",
+   "spec": "128GB"
+  },
+  {
+   "id": "P028",
+   "cat": "手机",
+   "brand": "Google",
+   "model": "Pixel 9",
+   "spec": "128GB"
+  },
+  {
+   "id": "P029",
+   "cat": "手机",
+   "brand": "Xiaomi",
+   "model": "Xiaomi 13",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P030",
+   "cat": "手机",
+   "brand": "Xiaomi",
+   "model": "Xiaomi 14",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P031",
+   "cat": "手机",
+   "brand": "Xiaomi",
+   "model": "Xiaomi 14 Ultra",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P032",
+   "cat": "手机",
+   "brand": "Xiaomi",
+   "model": "Redmi K70",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P033",
+   "cat": "手机",
+   "brand": "Huawei",
+   "model": "Mate 60 Pro",
+   "spec": "12GB+512GB"
+  },
+  {
+   "id": "P034",
+   "cat": "手机",
+   "brand": "Huawei",
+   "model": "P60 Pro",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P035",
+   "cat": "手机",
+   "brand": "OPPO",
+   "model": "Find X7 Ultra",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P036",
+   "cat": "手机",
+   "brand": "vivo",
+   "model": "X100 Pro",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P037",
+   "cat": "手机",
+   "brand": "OnePlus",
+   "model": "OnePlus 12",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P038",
+   "cat": "手机",
+   "brand": "Honor",
+   "model": "Magic6 Pro",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P039",
+   "cat": "手机",
+   "brand": "Nothing",
+   "model": "Phone (2)",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P040",
+   "cat": "手机",
+   "brand": "Sony",
+   "model": "Xperia 1 V",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P041",
+   "cat": "平板",
+   "brand": "Apple",
+   "model": "iPad（第 9 代）",
+   "spec": "64GB WLAN"
+  },
+  {
+   "id": "P042",
+   "cat": "平板",
+   "brand": "Apple",
+   "model": "iPad（第 10 代）",
+   "spec": "64GB WLAN"
+  },
+  {
+   "id": "P043",
+   "cat": "平板",
+   "brand": "Apple",
+   "model": "iPad Air（第 5 代，M1）",
+   "spec": "64GB WLAN"
+  },
+  {
+   "id": "P044",
+   "cat": "平板",
+   "brand": "Apple",
+   "model": "iPad Air 11 英寸（M2）",
+   "spec": "128GB WLAN"
+  },
+  {
+   "id": "P045",
+   "cat": "平板",
+   "brand": "Apple",
+   "model": "iPad Pro 11 英寸（第 4 代，M2）",
+   "spec": "128GB WLAN"
+  },
+  {
+   "id": "P046",
+   "cat": "平板",
+   "brand": "Apple",
+   "model": "iPad Pro 12.9 英寸（第 6 代，M2）",
+   "spec": "128GB WLAN"
+  },
+  {
+   "id": "P047",
+   "cat": "平板",
+   "brand": "Apple",
+   "model": "iPad mini（第 6 代）",
+   "spec": "64GB WLAN"
+  },
+  {
+   "id": "P048",
+   "cat": "平板",
+   "brand": "Samsung",
+   "model": "Galaxy Tab S9",
+   "spec": "8GB+128GB WLAN"
+  },
+  {
+   "id": "P049",
+   "cat": "平板",
+   "brand": "Xiaomi",
+   "model": "Xiaomi Pad 6",
+   "spec": "8GB+128GB"
+  },
+  {
+   "id": "P050",
+   "cat": "平板",
+   "brand": "Huawei",
+   "model": "MatePad Pro 11 英寸（2024）",
+   "spec": "12GB+256GB"
+  },
+  {
+   "id": "P051",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "MacBook Air 13 英寸（M1）",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P052",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "MacBook Air 13 英寸（M2）",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P053",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "MacBook Air 13 英寸（M3）",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P054",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "MacBook Pro 13 英寸（M2）",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P055",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "MacBook Pro 14 英寸（M1 Pro）",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P056",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "MacBook Pro 16 英寸（M1 Pro）",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P057",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "MacBook Pro 14 英寸（M3）",
+   "spec": "8GB+512GB"
+  },
+  {
+   "id": "P058",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "MacBook Pro 14 英寸（M3 Pro）",
+   "spec": "18GB+512GB"
+  },
+  {
+   "id": "P059",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "Mac mini（M2）",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P060",
+   "cat": "笔记本",
+   "brand": "Apple",
+   "model": "Mac mini（M4）",
+   "spec": "16GB+256GB"
+  },
+  {
+   "id": "P061",
+   "cat": "笔记本",
+   "brand": "Lenovo",
+   "model": "ThinkPad X1 Carbon Gen 11",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P062",
+   "cat": "笔记本",
+   "brand": "Lenovo",
+   "model": "拯救者 Y9000P 2023（RTX 4060）",
+   "spec": "16GB+1TB"
+  },
+  {
+   "id": "P063",
+   "cat": "笔记本",
+   "brand": "Dell",
+   "model": "XPS 13 9315",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P064",
+   "cat": "笔记本",
+   "brand": "ASUS",
+   "model": "ROG Zephyrus G14 2023（RTX 4060）",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "P065",
+   "cat": "笔记本",
+   "brand": "Microsoft",
+   "model": "Surface Pro 9（i5）",
+   "spec": "8GB+256GB"
+  },
+  {
+   "id": "P066",
+   "cat": "相机",
+   "brand": "Sony",
+   "model": "α7 IV（ILCE-7M4）",
+   "spec": "机身"
+  },
+  {
+   "id": "P067",
+   "cat": "相机",
+   "brand": "Sony",
+   "model": "α7C II（ILCE-7CM2）",
+   "spec": "机身"
+  },
+  {
+   "id": "P068",
+   "cat": "相机",
+   "brand": "Sony",
+   "model": "ZV-E10",
+   "spec": "机身"
+  },
+  {
+   "id": "P069",
+   "cat": "相机",
+   "brand": "Canon",
+   "model": "EOS R6 Mark II",
+   "spec": "机身"
+  },
+  {
+   "id": "P070",
+   "cat": "相机",
+   "brand": "Canon",
+   "model": "EOS R50",
+   "spec": "机身"
+  },
+  {
+   "id": "P071",
+   "cat": "相机",
+   "brand": "Nikon",
+   "model": "Z6 II",
+   "spec": "机身"
+  },
+  {
+   "id": "P072",
+   "cat": "相机",
+   "brand": "Fujifilm",
+   "model": "X-T5",
+   "spec": "机身"
+  },
+  {
+   "id": "P073",
+   "cat": "相机",
+   "brand": "Fujifilm",
+   "model": "X100V",
+   "spec": "—"
+  },
+  {
+   "id": "P074",
+   "cat": "相机",
+   "brand": "Fujifilm",
+   "model": "X100VI",
+   "spec": "—"
+  },
+  {
+   "id": "P075",
+   "cat": "相机",
+   "brand": "Ricoh",
+   "model": "GR III",
+   "spec": "—"
+  },
+  {
+   "id": "P076",
+   "cat": "游戏机",
+   "brand": "Nintendo",
+   "model": "Switch（OLED 款）",
+   "spec": "64GB"
+  },
+  {
+   "id": "P077",
+   "cat": "游戏机",
+   "brand": "Nintendo",
+   "model": "Switch（续航增强版）",
+   "spec": "32GB"
+  },
+  {
+   "id": "P078",
+   "cat": "游戏机",
+   "brand": "Nintendo",
+   "model": "Switch Lite",
+   "spec": "32GB"
+  },
+  {
+   "id": "P079",
+   "cat": "游戏机",
+   "brand": "Sony",
+   "model": "PlayStation 5（光驱版，初代）",
+   "spec": "825GB"
+  },
+  {
+   "id": "P080",
+   "cat": "游戏机",
+   "brand": "Sony",
+   "model": "PlayStation 5 Slim（光驱版）",
+   "spec": "1TB"
+  },
+  {
+   "id": "P081",
+   "cat": "游戏机",
+   "brand": "Microsoft",
+   "model": "Xbox Series X",
+   "spec": "1TB"
+  },
+  {
+   "id": "P082",
+   "cat": "游戏机",
+   "brand": "Microsoft",
+   "model": "Xbox Series S",
+   "spec": "512GB"
+  },
+  {
+   "id": "P083",
+   "cat": "游戏机",
+   "brand": "Valve",
+   "model": "Steam Deck OLED",
+   "spec": "512GB"
+  },
+  {
+   "id": "P084",
+   "cat": "游戏机",
+   "brand": "Valve",
+   "model": "Steam Deck（LCD）",
+   "spec": "256GB"
+  },
+  {
+   "id": "P085",
+   "cat": "耳机穿戴",
+   "brand": "Apple",
+   "model": "AirPods Pro（第 2 代，USB-C）",
+   "spec": "—"
+  },
+  {
+   "id": "P086",
+   "cat": "耳机穿戴",
+   "brand": "Apple",
+   "model": "AirPods Pro（第 2 代，Lightning）",
+   "spec": "—"
+  },
+  {
+   "id": "P087",
+   "cat": "耳机穿戴",
+   "brand": "Apple",
+   "model": "AirPods（第 3 代）",
+   "spec": "—"
+  },
+  {
+   "id": "P088",
+   "cat": "耳机穿戴",
+   "brand": "Sony",
+   "model": "WH-1000XM5",
+   "spec": "—"
+  },
+  {
+   "id": "P089",
+   "cat": "耳机穿戴",
+   "brand": "Sony",
+   "model": "WF-1000XM5",
+   "spec": "—"
+  },
+  {
+   "id": "P090",
+   "cat": "耳机穿戴",
+   "brand": "Bose",
+   "model": "QuietComfort Ultra 头戴式",
+   "spec": "—"
+  },
+  {
+   "id": "P091",
+   "cat": "耳机穿戴",
+   "brand": "Apple",
+   "model": "Apple Watch Series 9",
+   "spec": "45mm 铝金属 GPS"
+  },
+  {
+   "id": "P092",
+   "cat": "耳机穿戴",
+   "brand": "Apple",
+   "model": "Apple Watch Ultra 2",
+   "spec": "49mm"
+  },
+  {
+   "id": "P093",
+   "cat": "耳机穿戴",
+   "brand": "Garmin",
+   "model": "fēnix 7",
+   "spec": "47mm 标准版"
+  },
+  {
+   "id": "P094",
+   "cat": "耳机穿戴",
+   "brand": "Amazon",
+   "model": "Kindle Paperwhite（第 11 代）",
+   "spec": "8GB"
+  },
+  {
+   "id": "P095",
+   "cat": "其它",
+   "brand": "DJI",
+   "model": "Mini 4 Pro",
+   "spec": "标准版（RC-N2 遥控器）"
+  },
+  {
+   "id": "P096",
+   "cat": "其它",
+   "brand": "DJI",
+   "model": "Osmo Pocket 3",
+   "spec": "标准版"
+  },
+  {
+   "id": "P097",
+   "cat": "其它",
+   "brand": "GoPro",
+   "model": "HERO12 Black",
+   "spec": "—"
+  },
+  {
+   "id": "P098",
+   "cat": "其它",
+   "brand": "Insta360",
+   "model": "X3",
+   "spec": "—"
+  },
+  {
+   "id": "P099",
+   "cat": "其它",
+   "brand": "Apple",
+   "model": "Apple Pencil（第 2 代）",
+   "spec": "—"
+  },
+  {
+   "id": "P100",
+   "cat": "其它",
+   "brand": "Apple",
+   "model": "Magic Keyboard（iPad Pro 11 英寸/Air）",
+   "spec": "—"
+  }
+ ],
+ "demo": [
+  {
+   "id": "D01",
+   "cat": "手机",
+   "brand": "演示",
+   "model": "演示机 A（虚构）",
+   "spec": "128GB"
+  },
+  {
+   "id": "D02",
+   "cat": "笔记本",
+   "brand": "演示",
+   "model": "演示本 B（虚构）",
+   "spec": "16GB+512GB"
+  },
+  {
+   "id": "D03",
+   "cat": "游戏机",
+   "brand": "演示",
+   "model": "演示掌机 C（虚构）",
+   "spec": "512GB"
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" role="img" aria-label="一条价格观测的三条路：正常、超时、人工退回三条路">
+<rect width="900" height="430" rx="18" fill="#3a3e44"/>
+<rect x="12" y="12" width="876" height="406" rx="6" fill="#dde0d5"/>
+<text x="30" y="44" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="800" fill="#111311">一条价格观测的三条路</text>
+<rect x="290" y="62" width="320" height="42" fill="#111311"/><text x="450" y="89" text-anchor="middle" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="800" fill="#dde0d5">记录一条挂牌观测</text>
+<path d="M450 104 V124 H155 V144" fill="none" stroke="#111311" stroke-width="2"/>
+<rect x="30" y="144" width="250" height="40" fill="#3a3e44"/><rect x="30" y="184" width="250" height="8" fill="#1d5f33"/><text x="155" y="170" text-anchor="middle" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="800" fill="#fff">正常</text>
+<rect x="30" y="206" width="250" height="58" fill="#f4f5f6" stroke="#1d5f33" stroke-width="1.5"/>
+<text x="42" y="230" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">列、成色、状态、规格都合规</text>
+<line x1="155" y1="264" x2="155" y2="278" stroke="#1d5f33" stroke-width="2"/>
+<rect x="30" y="278" width="250" height="58" fill="#f4f5f6" stroke="#1d5f33" stroke-width="1.5"/>
+<text x="42" y="302" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">按挂牌取最新一条，进分布统计</text>
+<line x1="155" y1="336" x2="155" y2="350" stroke="#1d5f33" stroke-width="2"/>
+<rect x="30" y="350" width="250" height="58" fill="#f4f5f6" stroke="#1d5f33" stroke-width="1.5"/>
+<text x="42" y="374" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">更新中位数、成色倍数、可信度</text>
+<path d="M450 104 V124 H445 V144" fill="none" stroke="#111311" stroke-width="2"/>
+<rect x="320" y="144" width="250" height="40" fill="#3a3e44"/><rect x="320" y="184" width="250" height="8" fill="#7a5200"/><text x="445" y="170" text-anchor="middle" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="800" fill="#fff">超时</text>
+<rect x="320" y="206" width="250" height="58" fill="#f4f5f6" stroke="#7a5200" stroke-width="1.5"/>
+<text x="332" y="230" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">挂牌 30 天没有新观测（建议值）</text>
+<line x1="445" y1="264" x2="445" y2="278" stroke="#7a5200" stroke-width="2"/>
+<rect x="320" y="278" width="250" height="58" fill="#f4f5f6" stroke="#7a5200" stroke-width="1.5"/>
+<text x="332" y="302" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">标「待复查」，仍按最后状态计</text>
+<line x1="445" y1="336" x2="445" y2="350" stroke="#7a5200" stroke-width="2"/>
+<rect x="320" y="350" width="250" height="58" fill="#f4f5f6" stroke="#7a5200" stroke-width="1.5"/>
+<text x="332" y="374" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">复查到下架就记已下架，不记成交</text>
+<path d="M450 104 V124 H735 V144" fill="none" stroke="#111311" stroke-width="2"/>
+<rect x="610" y="144" width="250" height="40" fill="#3a3e44"/><rect x="610" y="184" width="250" height="8" fill="#ad1119"/><text x="735" y="170" text-anchor="middle" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="800" fill="#fff">人工退回</text>
+<rect x="610" y="206" width="250" height="58" fill="#f4f5f6" stroke="#ad1119" stroke-width="1.5"/>
+<text x="622" y="230" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">规格不符、币种不一致或成交无证据</text>
+<line x1="735" y1="264" x2="735" y2="278" stroke="#ad1119" stroke-width="2"/>
+<rect x="610" y="278" width="250" height="58" fill="#f4f5f6" stroke="#ad1119" stroke-width="1.5"/>
+<text x="622" y="302" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">退回：不进统计，导出时带标记</text>
+<line x1="735" y1="336" x2="735" y2="350" stroke="#ad1119" stroke-width="2"/>
+<rect x="610" y="350" width="250" height="58" fill="#f4f5f6" stroke="#ad1119" stroke-width="1.5"/>
+<text x="622" y="374" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="13.5" fill="#111311">补齐证据或改正规格后重新计算</text>
+</svg>

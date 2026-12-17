@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" role="img" aria-label="scipy/scipy：54 分，源码或文档可见">
+<rect width="560" height="300" rx="22" fill="#3a3e44"/>
+<rect x="16" y="16" width="528" height="262" rx="6" fill="#dde0d5"/>
+<circle cx="520" cy="290" r="4" fill="#38c172"/>
+<text x="32" y="58" font-family="Menlo, Consolas, Liberation Mono, monospace" font-size="13" font-weight="700" fill="#111311">No.15 · 源码或文档可见</text>
+<text x="32" y="88" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="800" fill="#111311">scipy/scipy</text>
+<text x="32" y="110" font-family="Menlo, Consolas, Liberation Mono, monospace" font-size="12.5" fill="#111311">★ 15311 · BSD-3-Clause · af57b4e · 2026-12-17</text>
+<text x="528" y="118" text-anchor="end" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="74" font-weight="900" fill="#ad1119">54</text>
+<text x="528" y="138" text-anchor="end" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12" fill="#111311">分 / 100</text>
+<line x1="32" y1="150" x2="528" y2="150" stroke="#111311" stroke-width="2"/>
+<text x="32" y="174" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#111311">适配</text><text x="32" y="198" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="22" font-weight="900" fill="#111311">18<tspan font-size="13" font-weight="400">/40</tspan></text>
+<text x="156" y="174" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#111311">协同</text><text x="156" y="198" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="22" font-weight="900" fill="#111311">16<tspan font-size="13" font-weight="400">/30</tspan></text>
+<text x="280" y="174" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#111311">追踪恢复</text><text x="280" y="198" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="22" font-weight="900" fill="#111311">10<tspan font-size="13" font-weight="400">/20</tspan></text>
+<text x="404" y="174" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#111311">维护许可</text><text x="404" y="198" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="22" font-weight="900" fill="#111311">10<tspan font-size="13" font-weight="400">/10</tspan></text>
+<text x="32" y="226" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" fill="#111311">可借：分位数与稳健统计</text>
+<text x="32" y="268" font-family="Helvetica Neue, Arial, PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#111311">基础库</text>
+</svg>

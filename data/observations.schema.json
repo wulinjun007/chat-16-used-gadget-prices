@@ -1,0 +1,148 @@
+{
+ "fields": [
+  {
+   "name": "观测ID",
+   "type": "string",
+   "constraints": {
+    "required": true,
+    "unique": true
+   }
+  },
+  {
+   "name": "挂牌ID",
+   "type": "string",
+   "constraints": {
+    "required": true
+   }
+  },
+  {
+   "name": "产品ID",
+   "type": "string",
+   "constraints": {
+    "required": true,
+    "pattern": "(P\\d{3}|D\\d{2})"
+   }
+  },
+  {
+   "name": "规格",
+   "type": "string"
+  },
+  {
+   "name": "成色",
+   "type": "string",
+   "constraints": {
+    "required": true,
+    "enum": [
+     "99新",
+     "95新",
+     "90新",
+     "85新",
+     "有瑕疵"
+    ]
+   }
+  },
+  {
+   "name": "配件",
+   "type": "string"
+  },
+  {
+   "name": "缺陷",
+   "type": "string"
+  },
+  {
+   "name": "电池",
+   "type": "string",
+   "constraints": {
+    "pattern": "\\d{1,3}%"
+   }
+  },
+  {
+   "name": "质保",
+   "type": "string"
+  },
+  {
+   "name": "地区",
+   "type": "string"
+  },
+  {
+   "name": "平台",
+   "type": "string"
+  },
+  {
+   "name": "来源类型",
+   "type": "string",
+   "constraints": {
+    "enum": [
+     "平台核实成交",
+     "质检平台挂牌",
+     "个人挂牌",
+     "来源不明"
+    ]
+   }
+  },
+  {
+   "name": "挂牌日期",
+   "type": "date"
+  },
+  {
+   "name": "观测日期",
+   "type": "date",
+   "constraints": {
+    "required": true
+   }
+  },
+  {
+   "name": "价格",
+   "type": "number",
+   "constraints": {
+    "required": true,
+    "minimum": 0.01
+   }
+  },
+  {
+   "name": "币种",
+   "type": "string",
+   "constraints": {
+    "pattern": "[A-Z]{3}"
+   }
+  },
+  {
+   "name": "状态",
+   "type": "string",
+   "constraints": {
+    "required": true,
+    "enum": [
+     "在售",
+     "已下架",
+     "已成交"
+    ]
+   }
+  },
+  {
+   "name": "成交价",
+   "type": "number",
+   "constraints": {
+    "minimum": 0.01
+   }
+  },
+  {
+   "name": "成交证据",
+   "type": "string",
+   "constraints": {
+    "enum": [
+     "平台核实",
+     "平台已售标记",
+     "截图",
+     "买家确认",
+     "无"
+    ]
+   }
+  }
+ ],
+ "primaryKey": [
+  "观测ID"
+ ],
+ "missingValues": [
+  ""
+ ]
+}

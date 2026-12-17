@@ -1,0 +1,25 @@
+<div class="tool-tabs" role="tablist" aria-label="工具分页">
+ <button role="tab" id="tab-a" aria-selected="true" aria-controls="pane-a">价签台：算价格分布</button>
+ <button role="tab" id="tab-b" aria-selected="false" aria-controls="pane-b" tabindex="-1">型号库（100 个）</button>
+</div>
+<div id="pane-a" role="tabpanel" aria-labelledby="tab-a" class="pane">
+ <div class="in-row">
+  <div class="in-main">
+   <label for="csv" class="lb">观测记录（CSV，第一行是列名；可直接从表格软件复制粘贴）</label>
+   <textarea id="csv" spellcheck="false" rows="9" placeholder="观测ID,挂牌ID,产品ID,规格,成色,…"></textarea>
+   <p class="hint">同一个挂牌多次观测请用同一个「挂牌ID」，统计时只取最新一次。状态「已下架」永远不算成交；「已成交」只有成交证据是「平台核实」或「平台已售标记」才算可核实成交。数据只在这台设备的浏览器里处理。</p>
+  </div>
+  <div class="in-side">
+   <div class="row"><label class="filebtn" for="file">或选择 CSV 文件<input id="file" type="file" accept=".csv,text/csv"></label><span id="fname"></span></div>
+   <div class="row"><label for="low">异常低价线</label><select id="low"><option value="0.6">60%</option><option value="0.65" selected>65%</option><option value="0.7">70%</option></select><span class="hint-inline">同成色中位数（建议值）</span></div>
+   <div class="row btns"><button id="b-run" class="btn-main">计算</button><button id="b-demo">载入构造示例</button></div>
+   <div class="row btns"><button id="b-tpl">下载空模板</button><button id="b-out" disabled>导出带标记 CSV</button><button id="b-clear">清空</button></div>
+   <div id="msgs" aria-live="polite"></div>
+  </div>
+ </div>
+ <div id="out" aria-live="polite"><p class="empty">贴入记录后点「计算」，或先载入构造示例（3 个虚构型号，价格是编的）。</p></div>
+</div>
+<div id="pane-b" role="tabpanel" aria-labelledby="tab-b" class="pane" hidden>
+ <div class="row"><label for="m-cat">品类</label><select id="m-cat"><option value="">全部</option></select><label for="m-q">搜索</label><input id="m-q" placeholder="如：iPhone 15、Switch"><span id="m-n" class="hint-inline"></span></div>
+ <div class="tw" tabindex="0" role="region" aria-label="型号库"><table class="master"><thead><tr><th>产品ID</th><th>品类</th><th>品牌</th><th>型号</th><th>受控规格</th><th>影响价格的关键因素</th></tr></thead><tbody id="m-body"></tbody></table></div>
+</div>
