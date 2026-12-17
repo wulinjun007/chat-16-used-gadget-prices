@@ -725,15 +725,15 @@ python t3_top3.py  # ols 部分</pre>
     <header class="s-head reveal">
       <p class="eyebrow"><span class="num">14</span><span>验证 · 只放在这里</span></p>
       <h2 id="h-verify">验证结果。</h2>
-      <p class="lede">下面每项都是实际跑出来的结果，记录文件在仓库的 trials/ 目录里。跑完这一版页面之后才更新这里的数字。</p>
+      <p class="lede">下面每项都是实际跑出来的结果，记录文件在仓库的 trials/ 目录里。t5 本地 2026-12-18 01:40 通过 31/31，线上 2026-12-18 01:43 通过 31/31。</p>
     </header>
     <div class="checks">
       <article class="check reveal"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t1 核心算法单元测试（node）</h3><p><b>20 / 20 通过</b> · <code>trials/t1_result.json</code></p></div></article>
       <article class="check reveal" style="--i:1"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t3 JS 与 duckdb 分位数</h3><p><b>24 / 24 一致</b> · <code>trials/t3_py.json</code></p></div></article>
       <article class="check reveal" style="--i:2"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t3 frictionless 校验</h3><p><b>模板、示例通过；错误样本报 10 个错误</b> · <code>trials/t3_py.json</code></p></div></article>
       <article class="check reveal"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t5 页面与工具（本地，Chrome）</h3><p><b>31 / 31 通过</b> · <code>trials/t5_result.json</code></p></div></article>
-      <article class="check reveal" style="--i:1"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t5 页面与工具（线上地址）</h3><p><b>{{T5_LIVE}}</b> · <code>trials/t5_live_result.json</code></p></div></article>
-      <article class="check reveal" style="--i:2"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>curl -I 线上文件</h3><p><b>{{HEAD}}</b> · <code>trials/head_check.txt</code></p></div></article>
+      <article class="check reveal" style="--i:1"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>t5 页面与工具（线上地址）</h3><p><b>31 / 31 通过</b> · <code>trials/t5_live_result.json</code></p></div></article>
+      <article class="check reveal" style="--i:2"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>curl -I 线上文件</h3><p><b>48 / 48 返回 200</b> · <code>trials/head_check.txt</code></p></div></article>
       <article class="check reveal"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>axe 无障碍（WCAG 2.1 AA）</h3><p><b>0 项违规</b>，包含在 t5 里</p></div></article>
       <article class="check reveal" style="--i:1"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>外部请求与脚本报错</h3><p><b>0 个外部请求，0 个 JS 报错</b>，包含在 t5 里</p></div></article>
       <article class="check reveal" style="--i:2"><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>数据来源</h3><p><b>型号库 100 个（不含价格）；演示数据为虚构型号</b> · <code>data/products.json · data/demo-observations.csv</code></p></div></article>
